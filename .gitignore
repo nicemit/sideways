@@ -1,0 +1,21 @@
+node_modules
+.next
+out
+build
+dist
+
+.env
+.env.local
+.env.*.local
+!.env.example
+
+*.log
+npm-debug.log*
+.DS_Store
+coverage
+.vitest
+*.tsbuildinfo
+next-env.d.ts
+
+# local database volume
+.docker-data
