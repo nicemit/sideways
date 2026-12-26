@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Sideways — say it sideways",
   description:
-    "Just a little experiment in saying things sideways. Describe anything and get unexpected comparisons worth repeating.",
+    "For when a plain sentence isn't enough. Say it sharper, funnier, or from a different angle — get unexpected comparisons worth repeating.",
   applicationName: "Sideways",
   icons: {
     icon: [{ url: "/branding/sideways/icon.svg", type: "image/svg+xml" }],
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Sideways — say it sideways",
     description:
-      "A tiny experiment in making ordinary things sound extraordinary. Or ridiculous.",
+      "A fun little experiment in making ordinary things sound extraordinary. Or ridiculous.",
     type: "website",
   },
   robots: { index: true, follow: true },

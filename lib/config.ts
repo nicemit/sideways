@@ -11,7 +11,7 @@ const optionalNonEmpty = z
 
 const envSchema = z.object({
   OPENROUTER_API_KEY: optionalNonEmpty,
-  OPENROUTER_MODEL: z.string().trim().min(1).default("deepseek/deepseek-v4.1-flash"),
+  OPENROUTER_MODEL: z.string().trim().min(1),
   OPENROUTER_BASE_URL: z.string().url().default("https://openrouter.ai/api/v1"),
   OPENROUTER_APP_NAME: z.string().trim().default("Sideways"),
   OPENROUTER_APP_URL: z.string().url().optional(),

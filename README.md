@@ -79,7 +79,7 @@ All variables are documented in [`.env.example`](.env.example). The important on
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY` | — | **Required, server-only.** Never prefix with `NEXT_PUBLIC_`. |
-| `OPENROUTER_MODEL` | `deepseek/deepseek-v4.1-flash` | Any tool-capable OpenRouter chat model. |
+| `OPENROUTER_MODEL` | — (required) | Any tool-capable OpenRouter chat model. Current production model: `deepseek/deepseek-v4.1-flash`, configured only through this environment variable (no hardcoded fallback). |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | OpenRouter-compatible base URL. |
 | `OPENROUTER_REASONING_EFFORT` | `none` | `none`, `low`, `medium`, or `high` for the planning loop. Structured JSON calls use `none` for latency and output reliability. |
 | `OPENROUTER_EMBEDDING_MODEL` | `openai/text-embedding-3-small` | Semantic embeddings. |
@@ -98,6 +98,8 @@ All variables are documented in [`.env.example`](.env.example). The important on
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`, or `silent`. |
 
 ### Switching OpenRouter models
+
+The model is loaded from the `OPENROUTER_MODEL` environment variable and has no hardcoded fallback in `lib/config.ts`. Current production model: `deepseek/deepseek-v4.1-flash` (set in Vercel Production environment variables).
 
 Change only configuration:
 
@@ -252,6 +254,13 @@ npm run db:setup
 
 The seed row is unique on `text`, so re-running is safe. Embeddings are only regenerated when missing, stale for the current embedding model, or `--reembed` is passed.
 
+## The wall and agent skill export
+
+- **Anonymous public wall:** successful generations publish their comparison lines and original thoughts to the anonymous wall at `/wall`. No user identity is stored; each line has a like counter and the wall can be sorted by most liked or newest. Lines are deduplicated by text. On the home page, returning visitors (a `localStorage` visit marker) see a featured line from the wall below the hero with a like button and links through to `/wall`.
+- **Storage backends:** the wall uses PostgreSQL table `sideways_lines` (see `db/migrations/002_generated_lines.sql`) when `DATABASE_URL` is configured. Otherwise it uses the connected private Vercel Blob store (`BLOB_READ_WRITE_TOKEN`, provisioned as the `sideways-wall` store on Vercel) with a small JSON document and optimistic-concurrency writes. With neither configured, the app still works and the wall shows an unavailable state.
+- **API:** `GET /api/lines?sort=top|new&limit=24&offset=0` lists wall lines; `POST /api/lines/[id]/like` increments a line's like counter (browser-side `localStorage` prevents repeat likes in the same browser).
+- **Sideways agent skill export:** the results Export menu includes **Download Sideways skill** (and copy), producing a standalone `SKILL.md` with `name: sideways` frontmatter, when-to-use guidance, workflow, output contract, tone/length guidance, and the current generation as a worked example so an agent can use it directly.
+
 ## Tests
 
 ```bash
@@ -323,8 +332,8 @@ tests/                       unit, provider, retrieval, integration
 Production is deployed on Vercel from the private GitHub repository `nicemit/sideways`, production branch `main`, with the custom domain `sideways.carboralabs.com`.
 
 1. Import `nicemit/sideways` in Vercel as a Next.js project (root directory = repository root).
-2. Add the environment variables in Vercel for Production (at minimum `OPENROUTER_API_KEY`; optionally `OPENROUTER_MODEL`, `OPENROUTER_BASE_URL`, `OPENROUTER_APP_NAME=Sideways`, `OPENROUTER_APP_URL=https://sideways.carboralabs.com`, and database settings).
+2. Add the environment variables in Vercel for Production: `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` are required (current production model: `deepseek/deepseek-v4.1-flash`, set through the env var, not hardcoded). Also set `OPENROUTER_APP_NAME=Sideways`, `OPENROUTER_APP_URL=https://sideways.carboralabs.com`, and optionally `OPENROUTER_BASE_URL` and database settings.
 3. Add `sideways.carboralabs.com` as a custom domain on the Vercel project and create the DNS record Vercel shows (for this subdomain that is normally a CNAME record pointing at Vercel's DNS target).
-4. For PostgreSQL expression retrieval, use a managed PostgreSQL database with the `vector` extension, set `DATABASE_URL` / `DATABASE_SSL`, and run `npm run db:migrate` and `npm run db:seed` against that database. Without a database the app still generates comparisons; expression-library search degrades gracefully.
+4. The anonymous wall is already backed by the connected private Vercel Blob store `sideways-wall` (fallback backend). For PostgreSQL wall storage and pgvector expression retrieval, use a managed PostgreSQL database with the `vector` extension, set `DATABASE_URL` / `DATABASE_SSL`, and run `npm run db:migrate` and `npm run db:seed` against that database. Without a database the app still generates comparisons and the wall uses Blob; expression-library search degrades gracefully.
 
 The generation route sets `maxDuration = 150`. Put a shared rate limiter in front of `/api/generate` for public traffic at scale.

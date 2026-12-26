@@ -1,17 +1,11 @@
+import { FeaturedLine } from "@/components/featured-line";
 import { Generator } from "@/components/generator";
+import { SiteFooter, SiteHeader } from "@/components/site-header";
 
 export default function Home() {
   return (
     <div className="page-shell">
-      <header className="site-header">
-        <div className="home-column header-inner">
-          <a className="wordmark" href="#" aria-label="Sideways home">
-            <span className="wordmark-text">sideways</span>
-            <span className="wordmark-dot" aria-hidden="true" />
-          </a>
-          <span className="header-note">an ongoing experiment</span>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="home-main">
         <section className="intro home-column" aria-labelledby="hero-title">
@@ -19,10 +13,13 @@ export default function Home() {
             Say it <em>sideways.</em>
           </h1>
           <p className="intro-deck">
-            For the things you can feel but can&apos;t quite say. We&apos;ll take
-            it from there.
+            For when a plain sentence isn&apos;t enough. Say it{" "}
+            <em>sharper</em>, <em>funnier</em>, or from a{" "}
+            <em>different angle</em>.
           </p>
         </section>
+
+        <FeaturedLine />
 
         <div className="studio home-column">
           <section className="studio-input" aria-labelledby="thought-label">
@@ -68,12 +65,7 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="site-footer">
-        <p>
-          <span aria-hidden="true">✳</span> Made for the fun of finding a better
-          way to say it.
-        </p>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

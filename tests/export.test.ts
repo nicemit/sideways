@@ -21,16 +21,14 @@ describe("generation export", () => {
     const entry = historyEntryFixture();
     const skill = buildSkillMarkdown(entry);
 
-    expect(skill).toMatch(/^---\nname: sideways-[a-z0-9-]+\n/);
-    expect(skill).toContain(
-      "description: Write a sarcastic, balanced comparison",
-    );
-    expect(skill).toContain("## Purpose");
-    expect(skill).toContain("## Reusable instructions");
+    expect(skill).toMatch(/^---\nname: sideways\ndescription: .+\n---\n/);
+    expect(skill).toContain("Sideways-style comparisons");
+    expect(skill).toContain("## What this skill does");
+    expect(skill).toContain("## When to use");
+    expect(skill).toContain("## Workflow");
+    expect(skill).toContain("## Output contract");
     expect(skill).toContain("## Tone and length");
-    expect(skill).toContain("## Example input");
-    expect(skill).toContain("## Example output");
-    expect(skill).toContain("## What makes the examples effective");
+    expect(skill).toContain("## Worked example");
     expect(skill).toContain(entry.thought);
     expect(skill).toContain(entry.primary.text);
     expect(skill).toContain(entry.alternatives[0]!.text);

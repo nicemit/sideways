@@ -9,6 +9,7 @@ import { OpenRouterProvider } from "@/lib/model/openrouter";
 import { checkRateLimit, clientKeyFromHeaders } from "@/lib/rate-limit";
 import { PgExpressionRepository } from "@/lib/retrieval/pg-repository";
 import { RetrievalService } from "@/lib/retrieval/service";
+import { publishGeneratedLines } from "@/lib/wall/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -143,6 +144,24 @@ export async function POST(request: Request): Promise<Response> {
           onEvent: (event: TraceEvent) => send("trace", event),
           log,
         });
+        if (result.comparisons.length > 0) {
+          try {
+            const published = await publishGeneratedLines({
+              thought: agentRequest.idea,
+              tone: agentRequest.tone,
+              context: agentRequest.context,
+              effect: agentRequest.effect,
+              comparisons: result.comparisons,
+            });
+            if (published > 0) {
+              log.debug("Published lines to the wall", { count: published });
+            }
+          } catch (error) {
+            if (!(error instanceof SidewaysError && error.code === "DATABASE_UNAVAILABLE")) {
+              log.warn("Could not publish lines to the wall", errorDetails(error));
+            }
+          }
+        }
         send("result", result);
         log.info("Generation completed", {
           status: result.status,

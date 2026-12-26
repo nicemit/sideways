@@ -372,7 +372,7 @@ export function Generator() {
 
   function copySkill() {
     if (!exportSkillMarkdown) return;
-    void copyText(exportSkillMarkdown, "export-skill", "SKILL.md copied.");
+    void copyText(exportSkillMarkdown, "export-skill", "Sideways skill copied (SKILL.md).");
     closeExportMenu();
   }
 
@@ -392,7 +392,7 @@ export function Generator() {
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
 
     setCopiedId("export-download");
-    setToast("SKILL.md downloaded.");
+    setToast("Sideways skill downloaded (SKILL.md).");
     closeExportMenu();
   }
 
@@ -795,14 +795,14 @@ export function Generator() {
                                 className="export-action"
                                 onClick={copySkill}
                               >
-                                Copy as SKILL.md
+                                Copy Sideways skill
                               </button>
                               <button
                                 type="button"
                                 className="export-action"
                                 onClick={downloadSkill}
                               >
-                                Download SKILL.md
+                                Download Sideways skill
                               </button>
                             </div>
                           </details>
