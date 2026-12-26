@@ -9,7 +9,6 @@ export function blobWallConfigured(): boolean {
 }
 
 interface Snapshot {
-  etag: string | null;
   lines: WallLine[];
 }
 
@@ -27,28 +26,27 @@ function isWallLine(value: unknown): value is WallLine {
 
 async function readSnapshot(): Promise<Snapshot> {
   const result = await get(STORE_PATH, { access: "private", useCache: false });
-  if (!result) return { etag: null, lines: [] };
+  if (!result) return { lines: [] };
   if (result.statusCode !== 200 || !result.stream) {
-    return { etag: result.blob.etag ?? null, lines: [] };
+    return { lines: [] };
   }
   const text = await new Response(result.stream).text();
   try {
     const parsed: unknown = JSON.parse(text);
     const lines = Array.isArray(parsed) ? parsed.filter(isWallLine) : [];
-    return { etag: result.blob.etag ?? null, lines: lines.map((line) => ({ ...line })) };
+    return { lines: lines.map((line) => ({ ...line })) };
   } catch {
-    return { etag: result.blob.etag ?? null, lines: [] };
+    return { lines: [] };
   }
 }
 
-async function writeSnapshot(lines: WallLine[], etag: string | null): Promise<void> {
+async function writeSnapshot(lines: WallLine[]): Promise<void> {
   await put(STORE_PATH, JSON.stringify(lines), {
     access: "private",
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: "application/json",
     cacheControlMaxAge: 60,
-    ...(etag ? { ifMatch: etag } : {}),
   });
 }
 
@@ -61,11 +59,10 @@ async function mutateLines<T>(
     const outcome = mutate(snapshot.lines.map((line) => ({ ...line })));
     if (!outcome.changed) return outcome.result;
     try {
-      await writeSnapshot(outcome.lines, snapshot.etag);
+      await writeSnapshot(outcome.lines);
       return outcome.result;
     } catch (error) {
       lastError = error;
-      // Another request may have changed the JSON blob; retry with the fresh ETag.
       await new Promise((resolve) => setTimeout(resolve, 30 * (attempt + 1)));
     }
   }
