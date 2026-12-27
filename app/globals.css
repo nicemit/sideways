@@ -3108,32 +3108,260 @@ a {
 }
 
 
-.inspiration-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  padding-top: 10px;
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 8.5px;
-  letter-spacing: 0.05em;
-  line-height: 1.5;
+
+
+/* --------------------------------------------------------------------------
+   Readability pass: consistent sizes for labels, links, body, and phones
+   -------------------------------------------------------------------------- */
+
+.header-note,
+.header-nav,
+.stage-label,
+.idle-note,
+.prompt-hint,
+.length-hint,
+.control-label,
+.more-options > summary,
+.examples-label,
+.inspiration-label,
+.inspiration-shuffle,
+.inspiration-toggle,
+.history-label,
+.history-clear,
+.history-toggle,
+.history-meta,
+.retone,
+.again-button,
+.export-trigger,
+.alternatives-label,
+.line-number,
+.featured-wall-label,
+.featured-wall-more,
+.featured-wall-cta,
+.featured-wall-hide,
+.wall-hero-cta,
+.wall-count,
+.wall-thought span,
+.wall-meta,
+.home-prefs-label,
+.site-footer-links,
+.flow-step-num,
+.flow-tool,
+.prose-kicker,
+.prose-steps li::before {
+  font-size: 11.5px;
+  letter-spacing: 0.07em;
 }
 
-.inspiration-note a {
+.more-options > summary span {
+  font-size: 13px;
+}
+
+.more-options > summary::after {
+  font-size: 14px;
+}
+
+.field-error {
+  font-size: 13px;
+}
+
+.tone-picker .dropdown-trigger,
+.dropdown-trigger,
+.dropdown-option,
+.retone .dropdown-trigger {
+  font-size: 13.5px;
+}
+
+.length-option {
+  padding: 8px 4px;
+  font-size: 12.5px;
+}
+
+.home-toggle {
+  font-size: 13.5px;
+}
+
+.find-button {
+  font-size: 14px;
+}
+
+.find-button-small {
+  font-size: 13.5px;
+}
+
+.example-link {
+  font-size: 13.5px;
+}
+
+.export-action,
+.text-action {
+  font-size: 13.5px;
+}
+
+.toast {
+  font-size: 12px;
+}
+
+.inspiration-line {
+  font-size: 18px;
+}
+
+.history-title {
+  font-size: 15px;
+}
+
+.history-preview {
+  font-size: 14px;
+}
+
+.history-empty {
+  font-size: 15px;
+}
+
+.featured-wall-quote {
+  font-size: clamp(19px, 1.65vw, 22px);
+}
+
+.featured-wall-thought {
+  font-size: 14px;
+}
+
+.featured-wall .like-button {
+  min-height: 32px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+
+.wall-deck {
+  font-size: 16px;
+}
+
+.wall-thought {
+  font-size: 15px;
+}
+
+.wall-empty-note {
+  font-size: 14px;
+}
+
+.wall-tab {
+  padding: 8px 15px;
+  font-size: 13px;
+}
+
+.wall-page-number,
+.wall-page-arrow,
+.wall-page-gap {
+  font-size: 12px;
+}
+
+.like-button {
+  font-size: 12.5px;
+}
+
+.site-footer {
+  font-size: 12.5px;
+}
+
+.site-footer p + p {
+  margin-top: 8px;
+}
+
+.site-footer-invite {
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 14.5px;
+  font-style: italic;
+  letter-spacing: 0;
+  line-height: 1.45;
+  text-transform: none;
+}
+
+.site-footer-invite a {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding-bottom: 1px;
-  border-bottom: 1px solid transparent;
-  color: var(--muted);
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-style: normal;
   text-decoration: none;
   transition: color 150ms ease, border-color 150ms ease;
 }
 
-.inspiration-note a:hover,
-.inspiration-note a:focus-visible {
+.site-footer-invite a:hover,
+.site-footer-invite a:focus-visible {
   border-color: var(--accent);
   color: var(--ink);
+}
+
+.prose-section p,
+.prose-list li,
+.prose-steps li {
+  font-size: 16px;
+}
+
+.flow-step h3 {
+  font-size: 14.5px;
+}
+
+.flow-step p {
+  font-size: 14.5px;
+}
+
+.intro-deck {
+  font-size: 16px;
+}
+
+@media (max-width: 760px) {
+  .home-column {
+    width: calc(100% - 32px);
+  }
+
+  .header-nav {
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+  }
+
+  .intro-deck {
+    font-size: 16px;
+  }
+
+  .prompt-input {
+    font-size: 24px;
+  }
+
+  .inspiration-line {
+    font-size: 17px;
+  }
+
+  .history-title {
+    font-size: 15px;
+  }
+
+  .history-preview {
+    font-size: 14px;
+  }
+
+  .site-footer {
+    font-size: 12.5px;
+  }
+
+  .site-footer-invite {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 430px) {
+  .length-options {
+    flex-wrap: wrap;
+    border-radius: 14px;
+  }
+
+  .length-option {
+    flex: 1 1 30%;
+    padding: 8px 6px;
+    border-radius: 10px;
+    font-size: 12.5px;
+  }
 }

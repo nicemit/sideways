@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GitHubIcon } from "@/components/github-icon";
-import { GITHUB_URL } from "@/lib/site";
+import { GITHUB_ISSUES_URL, GITHUB_URL } from "@/lib/site";
 
 export function SiteHeader({ current = "home" }: { current?: "home" | "page" }) {
   return (
@@ -38,6 +38,13 @@ export function SiteHeader({ current = "home" }: { current?: "home" | "page" }) 
 export function SiteFooter() {
   return (
     <footer className="site-footer">
+      <p className="site-footer-invite">
+        Have a better thought, a fix, or an opinion?{" "}
+        <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer">
+          <GitHubIcon size={12} />
+          <span>Share it on GitHub</span>
+        </a>
+      </p>
       <p>
         <span aria-hidden="true">✳</span> Made for the fun of finding a better
         way to say it.
