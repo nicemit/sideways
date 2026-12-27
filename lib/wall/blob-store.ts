@@ -1,4 +1,5 @@
 import { get, put } from "@vercel/blob";
+import { dedupeWallLinesByThought } from "@/lib/wall/dedupe";
 import type { PublishInput, WallLikeResponse, WallLine, WallListResponse, WallSort } from "@/lib/wall/types";
 
 const STORE_PATH = "sideways-wall/lines.json";
@@ -34,12 +35,11 @@ async function readSnapshot(): Promise<Snapshot> {
   try {
     const parsed: unknown = JSON.parse(text);
     const lines = Array.isArray(parsed) ? parsed.filter(isWallLine) : [];
-    return {
-      lines: lines.map((line) => ({
-        ...line,
-        length: typeof line.length === "string" && line.length ? line.length : "balanced",
-      })),
-    };
+    const normalized = lines.map((line) => ({
+      ...line,
+      length: typeof line.length === "string" && line.length ? line.length : "balanced",
+    }));
+    return { lines: dedupeWallLinesByThought(normalized) };
   } catch {
     return { lines: [] };
   }
@@ -75,33 +75,31 @@ async function mutateLines<T>(
 }
 
 export async function publishGeneratedLinesBlob(input: PublishInput): Promise<number> {
-  if (input.comparisons.length === 0) return 0;
+  const comparison = input.comparisons[0];
+  if (!comparison) return 0;
   const thought = input.thought.trim().slice(0, 600);
   if (!thought) return 0;
+  const text = comparison.text.trim();
+  if (!text) return 0;
   return mutateLines((lines) => {
-    const existing = new Set(lines.map((line) => line.text));
-    let inserted = 0;
-    for (const comparison of input.comparisons) {
-      const text = comparison.text.trim();
-      if (!text || existing.has(text)) continue;
-      existing.add(text);
-      lines.push({
-        id: crypto.randomUUID(),
-        text,
-        thought,
-        kind: comparison.kind,
-        source: comparison.source,
-        explanation: comparison.explanation.trim().slice(0, 800),
-        tone: input.tone,
-        context: input.context,
-        effect: input.effect,
-        length: input.length,
-        likeCount: 0,
-        createdAt: new Date().toISOString(),
-      });
-      inserted += 1;
-    }
-    return { changed: inserted > 0, lines, result: inserted };
+    const hasThought = lines.some((line) => line.thought.trim() === thought);
+    const hasText = lines.some((line) => line.text === text);
+    if (hasThought || hasText) return { changed: false, lines, result: 0 };
+    lines.push({
+      id: crypto.randomUUID(),
+      text,
+      thought,
+      kind: comparison.kind,
+      source: comparison.source,
+      explanation: comparison.explanation.trim().slice(0, 800),
+      tone: input.tone,
+      context: input.context,
+      effect: input.effect,
+      length: input.length,
+      likeCount: 0,
+      createdAt: new Date().toISOString(),
+    });
+    return { changed: true, lines, result: 1 };
   });
 }
 

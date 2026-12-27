@@ -11,6 +11,8 @@ import {
   suggestionsHidden,
 } from "@/lib/wall/client";
 import { memoryStorage } from "@/tests/helpers/history";
+import { dedupeWallLinesByThought } from "@/lib/wall/dedupe";
+import type { WallLine } from "@/lib/wall/types";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -58,6 +60,33 @@ describe("wall client storage", () => {
     setFeaturedHidden(false);
     expect(suggestionsHidden()).toBe(false);
     expect(featuredHidden()).toBe(false);
+  });
+
+  it("keeps one wall line for each thought, keeping the most liked line", () => {
+    const base: WallLine = {
+      id: "a",
+      text: "First line",
+      thought: "Meetings about meetings",
+      kind: "metaphor",
+      source: "generated",
+      explanation: "",
+      tone: "funny",
+      context: "workplace",
+      effect: "laugh",
+      length: "balanced",
+      likeCount: 1,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    };
+    const lines: WallLine[] = [
+      base,
+      { ...base, id: "b", text: "Second line", thought: "Meetings about meetings", likeCount: 3 },
+      { ...base, id: "c", text: "Other line", thought: "A different thought", likeCount: 0 },
+      { ...base, id: "d", text: "Third line", thought: "Meetings about meetings", likeCount: 2 },
+    ];
+    const deduped = dedupeWallLinesByThought(lines);
+    expect(deduped).toHaveLength(2);
+    expect(deduped[0]!.id).toBe("b");
+    expect(deduped[1]!.id).toBe("c");
   });
 
   it("fails closed when storage is unavailable or corrupted", () => {

@@ -24,6 +24,8 @@ CREATE INDEX IF NOT EXISTS sideways_lines_likes_idx
   ON sideways_lines (like_count DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS sideways_lines_created_idx
   ON sideways_lines (created_at DESC);
+CREATE INDEX IF NOT EXISTS sideways_lines_thought_idx
+  ON sideways_lines (thought);
 `;
 
 const schemaState = globalThis as unknown as { __sidewaysWallSchemaReady?: boolean };
@@ -80,34 +82,33 @@ function toWallLine(row: WallRow): WallLine {
  * deduplicated by text; a repeated line does not overwrite the first thought.
  */
 export async function publishGeneratedLines(input: PublishInput): Promise<number> {
-  if (!storageConfigured() || input.comparisons.length === 0) return 0;
+  const comparison = input.comparisons[0];
+  if (!storageConfigured() || !comparison) return 0;
   const pool = await wallPool();
   const thought = input.thought.trim().slice(0, 600);
-  if (!thought) return 0;
+  const text = comparison.text.trim();
+  if (!thought || !text) return 0;
 
-  let inserted = 0;
-  for (const comparison of input.comparisons) {
-    const text = comparison.text.trim();
-    if (!text) continue;
-    const result = await pool.query(
-      `INSERT INTO sideways_lines (text, thought, kind, source, explanation, tone, context, effect, length)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       ON CONFLICT (text) DO NOTHING`,
-      [
-        text,
-        thought,
-        comparison.kind,
-        comparison.source,
-        comparison.explanation.trim().slice(0, 800),
-        input.tone,
-        input.context,
-        input.effect,
-        input.length,
-      ],
-    );
-    inserted += result.rowCount ?? 0;
-  }
-  return inserted;
+  const result = await pool.query(
+    `INSERT INTO sideways_lines (text, thought, kind, source, explanation, tone, context, effect, length)
+     SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9
+     WHERE NOT EXISTS (
+       SELECT 1 FROM sideways_lines WHERE thought = $2 OR text = $1
+     )
+     ON CONFLICT (text) DO NOTHING`,
+    [
+      text,
+      thought,
+      comparison.kind,
+      comparison.source,
+      comparison.explanation.trim().slice(0, 800),
+      input.tone,
+      input.context,
+      input.effect,
+      input.length,
+    ],
+  );
+  return result.rowCount ?? 0;
 }
 
 export async function listWallLines(input: {

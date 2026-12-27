@@ -24,3 +24,6 @@ CREATE INDEX IF NOT EXISTS sideways_lines_likes_idx
 
 CREATE INDEX IF NOT EXISTS sideways_lines_created_idx
   ON sideways_lines (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS sideways_lines_thought_idx
+  ON sideways_lines (thought);
