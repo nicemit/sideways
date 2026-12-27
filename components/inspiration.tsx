@@ -1,7 +1,7 @@
 "use client";
 
 import type { InspirationItem } from "@/lib/inspiration";
-import { Shuffle } from "lucide-react";
+import { Eye, EyeOff, Shuffle } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -12,6 +12,7 @@ import {
 
 const ROTATE_MS = 10_000;
 const FADE_MS = 240;
+const HIDDEN_KEY = "sideways.suggestions.hidden.v1";
 const WIDE_QUERY = "(min-width: 761px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -69,6 +70,7 @@ export function Inspiration({
   const [focused, setFocused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wide = useMediaQuery(WIDE_QUERY, true);
   const reduceMotion = useMediaQuery(REDUCED_MOTION_QUERY, false);
@@ -89,6 +91,11 @@ export function Inspiration({
     const timer = window.setTimeout(() => {
       setRotation({ order: shuffle(items), start: 0 });
       setReady(true);
+      try {
+        setHidden(window.localStorage.getItem(HIDDEN_KEY) === "1");
+      } catch {
+        // Storage may be unavailable in private or restricted contexts.
+      }
     }, 0);
     return () => window.clearTimeout(timer);
   }, [items]);
@@ -117,7 +124,7 @@ export function Inspiration({
     fadeTimer.current = setTimeout(apply, FADE_MS);
   }, [disabled, items.length, ready, reduceMotion, rotation, transitioning, visibleCount]);
 
-  const paused = disabled || quiet || userPaused || hovered || focused || !pageVisible;
+  const paused = hidden || disabled || quiet || userPaused || hovered || focused || !pageVisible;
 
   useEffect(() => {
     if (!ready || paused || transitioning || items.length <= 1) return;
@@ -144,6 +151,17 @@ export function Inspiration({
     advance();
   }
 
+  function toggleHidden() {
+    const next = !hidden;
+    setHidden(next);
+    setUserPaused(true);
+    try {
+      window.localStorage.setItem(HIDDEN_KEY, next ? "1" : "0");
+    } catch {
+      // Storage may be unavailable.
+    }
+  }
+
   return (
     <section
       className="inspiration"
@@ -162,38 +180,55 @@ export function Inspiration({
         <p className="inspiration-label" id="inspiration-label">
           A few sideways thoughts
         </p>
-        <button
-          type="button"
-          className="inspiration-shuffle"
-          onClick={handleShuffle}
-          disabled={!ready || disabled || transitioning}
-          aria-label="Show another sideways thought"
-        >
-          <Shuffle size={12} aria-hidden="true" />
-          <span>Shuffle</span>
-        </button>
-      </div>
-
-      <ul
-        className={`inspiration-list${ready ? " is-ready" : ""}${
-          transitioning ? " is-fading" : ""
-        }`}
-      >
-        {visible.map((item) => (
-          <li className="inspiration-item" key={item.text}>
+        <div className="inspiration-controls">
+          {!hidden ? (
             <button
               type="button"
-              className="inspiration-line"
-              onClick={() => choose(item)}
-              disabled={!ready || disabled}
-              title="Try this thought"
-              aria-label={`Generate a comparison from: ${item.text}`}
+              className="inspiration-shuffle"
+              onClick={handleShuffle}
+              disabled={!ready || disabled || transitioning}
+              aria-label="Show another sideways thought"
             >
-              {item.text}
+              <Shuffle size={12} aria-hidden="true" />
+              <span>Shuffle</span>
             </button>
-          </li>
-        ))}
-      </ul>
+          ) : null}
+          <button
+            type="button"
+            className="inspiration-toggle"
+            onClick={toggleHidden}
+            aria-expanded={!hidden}
+            aria-controls="inspiration-list"
+          >
+            {hidden ? <Eye size={12} aria-hidden="true" /> : <EyeOff size={12} aria-hidden="true" />}
+            <span>{hidden ? "Show suggestions" : "Hide suggestions"}</span>
+          </button>
+        </div>
+      </div>
+
+      {!hidden ? (
+        <ul
+          id="inspiration-list"
+          className={`inspiration-list${ready ? " is-ready" : ""}${
+            transitioning ? " is-fading" : ""
+          }`}
+        >
+          {visible.map((item) => (
+            <li className="inspiration-item" key={item.text}>
+              <button
+                type="button"
+                className="inspiration-line"
+                onClick={() => choose(item)}
+                disabled={!ready || disabled}
+                title="Try this thought"
+                aria-label={`Generate a comparison from: ${item.text}`}
+              >
+                {item.text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

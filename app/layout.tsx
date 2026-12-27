@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Sideways — say it sideways",
   description:
-    "For when a plain sentence isn't enough. Say it sharper, funnier, or from a different angle — get unexpected comparisons worth repeating.",
+    "For when a plain sentence isn't cutting it... say it sideways. Get unexpected comparisons worth repeating.",
   applicationName: "Sideways",
   icons: {
     icon: [{ url: "/branding/sideways/icon.svg", type: "image/svg+xml" }],

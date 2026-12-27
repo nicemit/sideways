@@ -2378,3 +2378,143 @@ a {
     gap: 10px;
   }
 }
+
+
+/* Subtler hero deck, featured wall strip, wall list, and suggestion controls */
+.intro-deck {
+  max-width: 300px;
+  padding: 0 0 9px;
+  border-left: 0;
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 15.5px;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.intro-deck em {
+  padding: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.inspiration-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.inspiration-toggle {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.inspiration-toggle:hover,
+.inspiration-toggle:focus-visible {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.featured-wall {
+  margin-bottom: clamp(22px, 3vw, 34px);
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: rgba(251, 248, 240, 0.55);
+}
+
+.featured-wall-head {
+  margin-bottom: 6px;
+}
+
+.featured-wall-label {
+  color: var(--muted);
+  font-size: 8.5px;
+}
+
+.featured-wall-body {
+  align-items: center;
+}
+
+.featured-wall-quote {
+  color: var(--ink-soft);
+  font-size: clamp(17px, 1.55vw, 20px);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.35;
+}
+
+.featured-wall-quote p::before,
+.featured-wall-quote p::after {
+  color: var(--faint);
+}
+
+.featured-wall-thought {
+  margin-top: 5px;
+  font-size: 12.5px;
+}
+
+.featured-wall-foot {
+  margin-top: 8px;
+}
+
+.featured-wall-cta {
+  font-size: 8.5px;
+  font-weight: 500;
+}
+
+.featured-wall .like-button {
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 10px;
+}
+
+.wall-title {
+  font-size: clamp(40px, 5.2vw, 64px);
+}
+
+.wall-deck {
+  font-size: 15px;
+}
+
+.wall-quote {
+  color: var(--ink-soft);
+  font-size: clamp(19px, 1.9vw, 24px);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.32;
+}
+
+.wall-quote p::before,
+.wall-quote p::after {
+  color: var(--faint);
+}
+
+@media (max-width: 900px) {
+  .intro-deck {
+    max-width: 520px;
+    padding-left: 0;
+    font-size: 15.5px;
+  }
+}
+
+@media (max-width: 760px) {
+  .intro-deck {
+    padding-left: 0;
+    font-size: 15px;
+  }
+}

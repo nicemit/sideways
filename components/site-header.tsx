@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function SiteHeader() {
+export function SiteHeader({ current = "home" }: { current?: "home" | "wall" }) {
   return (
     <header className="site-header">
       <div className="home-column header-inner">
@@ -11,7 +11,11 @@ export function SiteHeader() {
         <div className="header-right">
           <span className="header-note">an ongoing fun experiment</span>
           <nav className="header-nav" aria-label="Site">
-            <Link href="/wall">the wall</Link>
+            {current === "wall" ? (
+              <Link href="/">homepage</Link>
+            ) : (
+              <Link href="/wall">the wall</Link>
+            )}
           </nav>
         </div>
       </div>

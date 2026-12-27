@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function WallPage() {
   return (
     <div className="page-shell">
-      <SiteHeader />
+      <SiteHeader current="wall" />
       <main className="home-main">
         <section className="wall-hero home-column" aria-labelledby="wall-title">
           <p className="stage-label">

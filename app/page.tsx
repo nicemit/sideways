@@ -13,9 +13,8 @@ export default function Home() {
             Say it <em>sideways.</em>
           </h1>
           <p className="intro-deck">
-            For when a plain sentence isn&apos;t enough. Say it{" "}
-            <em>sharper</em>, <em>funnier</em>, or from a{" "}
-            <em>different angle</em>.
+            For when a plain sentence isn&apos;t cutting it... say it{" "}
+            <em>sideways</em>.
           </p>
         </section>
 
