@@ -170,7 +170,7 @@ export function Inspiration({
     >
       <div className="inspiration-head">
         <p className="inspiration-label" id="inspiration-label">
-          A few sideways thoughts
+          Start from
         </p>
         <div className="inspiration-controls">
           {!hidden ? (
@@ -179,7 +179,7 @@ export function Inspiration({
               className="inspiration-shuffle"
               onClick={handleShuffle}
               disabled={!ready || disabled || transitioning}
-              aria-label="Show another sideways thought"
+              aria-label="Show another starting thought"
             >
               <Shuffle size={12} aria-hidden="true" />
               <span>Shuffle</span>

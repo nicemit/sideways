@@ -5,17 +5,17 @@ import { Dropdown, type DropdownOption } from "@/components/dropdown";
 import { History } from "@/components/history";
 import { Inspiration } from "@/components/inspiration";
 import { WheelMark } from "@/components/wheel-mark";
-import type { AgentResult } from "@/lib/agent/types";
 import { buildGenerationMarkdown, buildSkillMarkdown } from "@/lib/export";
 import {
-  HISTORY_LIMIT,
-  clearHistoryStorage,
-  comparisonFromHistory,
-  loadHistory,
-  makeHistoryEntry,
-  saveHistory,
-  type HistoryEntry,
-} from "@/lib/history";
+  clearHistoryEntries,
+  hydrateHistory,
+  removeHistoryEntry,
+  showHistoryEntry,
+  startGeneration,
+  useGenerationState,
+  type Brief,
+} from "@/lib/generation-store";
+import { makeHistoryEntry, type HistoryEntry } from "@/lib/history";
 import { INSPIRATION_ITEMS } from "@/lib/inspiration";
 import {
   CONTEXTS,
@@ -33,27 +33,6 @@ import { ArrowRight, Download, RefreshCw } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-type Status = "idle" | "loading" | "success" | "clarification" | "error";
-
-type DisplayResult = Pick<
-  AgentResult,
-  "status" | "summary" | "clarificationQuestion" | "comparisons"
->;
-
-interface Brief {
-  idea: string;
-  tone: Tone;
-  context: Context;
-  effect: Effect;
-  length: ExpressionLength;
-}
-
-type ExampleBrief = Omit<Brief, "length">;
-
-interface ApiErrorPayload {
-  error?: { code?: string; message?: string };
-}
-
 const TONE_OPTIONS: DropdownOption[] = TONES.map((tone) => ({ value: tone.id, label: tone.label }));
 const CONTEXT_OPTIONS: DropdownOption[] = CONTEXTS.map((context) => ({
   value: context.id,
@@ -61,135 +40,30 @@ const CONTEXT_OPTIONS: DropdownOption[] = CONTEXTS.map((context) => ({
 }));
 const EFFECT_OPTIONS: DropdownOption[] = EFFECTS.map((effect) => ({ value: effect.id, label: effect.label }));
 
-const EXAMPLES: Array<{ label: string; brief: ExampleBrief }> = [
-  {
-    label: "the overpromiser",
-    brief: {
-      idea: "A car that looks fast and absolutely isn't. Make it sound like a disappointed test drive.",
-      tone: "sarcastic",
-      context: "everyday",
-      effect: "roast",
-    },
-  },
-  {
-    label: "the meeting machine",
-    brief: {
-      idea: "A colleague who schedules meetings to plan other meetings.",
-      tone: "sarcastic",
-      context: "workplace",
-      effect: "laugh",
-    },
-  },
-  {
-    label: "the group project",
-    brief: {
-      idea: "The feeling of being the only person who read the assignment in a group project.",
-      tone: "funny",
-      context: "everyday",
-      effect: "laugh",
-    },
-  },
-];
-
-const LOADING_STEP_TYPES = new Set(["status", "tool_started", "finalizing"]);
-
-class StreamFailure extends Error {
-  code?: string;
-  constructor(message: string, code?: string) {
-    super(message);
-    this.name = "StreamFailure";
-    this.code = code;
-  }
-}
-
-function parseSseBlock(block: string): { event: string; data: string } | null {
-  let event = "message";
-  const data: string[] = [];
-  for (const rawLine of block.split("\n")) {
-    const line = rawLine.replace(/\r$/, "");
-    if (!line || line.startsWith(":")) continue;
-    if (line.startsWith("event:")) event = line.slice(6).trim();
-    else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
-  }
-  if (data.length === 0) return null;
-  return { event, data: data.join("\n") };
-}
-
-async function consumeSse(
-  response: Response,
-  onEvent: (event: string, data: unknown) => void,
-): Promise<void> {
-  if (!response.body) throw new StreamFailure("Nothing came back. Try again?");
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      let boundary = buffer.indexOf("\n\n");
-      while (boundary >= 0) {
-        const block = buffer.slice(0, boundary);
-        buffer = buffer.slice(boundary + 2);
-        const parsed = parseSseBlock(block);
-        if (parsed) {
-          let data: unknown;
-          try {
-            data = JSON.parse(parsed.data);
-          } catch {
-            throw new StreamFailure("The reply got scrambled. Try again?");
-          }
-          onEvent(parsed.event, data);
-        }
-        boundary = buffer.indexOf("\n\n");
-      }
-    }
-    buffer += decoder.decode();
-    const trailing = parseSseBlock(buffer);
-    if (trailing) {
-      try {
-        onEvent(trailing.event, JSON.parse(trailing.data));
-      } catch {
-        // The result event is authoritative; an incomplete tail can be ignored.
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
-}
-
-function formatError(error: unknown): string {
-  if (error instanceof StreamFailure) return error.message;
-  if (error instanceof Error && error.name !== "AbortError") return error.message;
-  return "That one took a wrong turn. Try again?";
-}
-
 export function Generator() {
+  const generation = useGenerationState();
+  const {
+    status,
+    result,
+    errorMessage,
+    traceMessage,
+    activeBrief,
+    lastBrief,
+    history,
+  } = generation;
   const [idea, setIdea] = useState("");
   const [tone, setTone] = useState<Tone>("funny");
   const [length, setLength] = useState<ExpressionLength>("balanced");
   const [context, setContext] = useState<Context>("everyday");
   const [effect, setEffect] = useState<Effect>(() => defaultEffectForTone("funny"));
   const [effectTouched, setEffectTouched] = useState(false);
-  const [status, setStatus] = useState<Status>("idle");
-  const [result, setResult] = useState<DisplayResult | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [lastBrief, setLastBrief] = useState<Brief | null>(null);
-  const [activeBrief, setActiveBrief] = useState<Brief | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [formFocused, setFormFocused] = useState(false);
-  const [traceMessage, setTraceMessage] = useState<string | null>(null);
-  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
-  const historyRef = useRef<HistoryEntry[]>(history);
   const [historyReady, setHistoryReady] = useState(false);
-  const [resultsRoot] = useState<HTMLElement | null>(() =>
-    typeof document === "undefined" ? null : document.getElementById("results-root"),
-  );
+  const [resultsRoot, setResultsRoot] = useState<HTMLElement | null>(null);
 
-  const abortRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const resultsRef = useRef<HTMLElement | null>(null);
   const exportMenuRef = useRef<HTMLDetailsElement | null>(null);
@@ -214,14 +88,11 @@ export function Generator() {
   const exportSkillMarkdown = exportEntry ? buildSkillMarkdown(exportEntry) : "";
 
   useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setHistoryReady(true), 0);
+    const timer = window.setTimeout(() => {
+      setResultsRoot(document.getElementById("results-root"));
+      hydrateHistory();
+      setHistoryReady(true);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -288,56 +159,19 @@ export function Generator() {
     }
   }
 
-  function recordHistory(brief: Brief, agentResult: AgentResult) {
-    if (agentResult.status === "clarification" || agentResult.comparisons.length === 0) {
-      return;
-    }
-
-    const entry = makeHistoryEntry({
-      thought: brief.idea,
-      tone: brief.tone,
-      context: brief.context,
-      effect: brief.effect,
-      length: brief.length,
-      status: agentResult.status,
-      summary: agentResult.summary,
-      comparisons: agentResult.comparisons,
-    });
-    if (!entry) return;
-
-    const next = [entry, ...historyRef.current].slice(0, HISTORY_LIMIT);
-    historyRef.current = next;
-    setHistory(next);
-    saveHistory(next);
-  }
-
   function deleteHistoryEntry(id: string) {
-    const next = historyRef.current.filter((entry) => entry.id !== id);
-    historyRef.current = next;
-    setHistory(next);
-    saveHistory(next);
+    removeHistoryEntry(id);
   }
 
   function clearHistory() {
     if (!window.confirm("Clear all saved generations?")) return;
-    historyRef.current = [];
-    setHistory([]);
-    clearHistoryStorage();
+    clearHistoryEntries();
     setCopiedId("history-clear");
     setToast("History cleared.");
   }
 
   function restoreHistory(entry: HistoryEntry) {
     if (loading) return;
-
-    const brief: Brief = {
-      idea: entry.thought,
-      tone: entry.tone,
-      context: entry.context,
-      effect: entry.effect,
-      length: entry.length,
-    };
-
     setIdea(entry.thought);
     setTone(entry.tone);
     setContext(entry.context);
@@ -345,19 +179,7 @@ export function Generator() {
     setLength(entry.length);
     setEffectTouched(true);
     setFieldError(null);
-    setErrorMessage(null);
-    setActiveBrief(brief);
-    setLastBrief(brief);
-    setResult({
-      status: entry.status,
-      summary: entry.summary,
-      clarificationQuestion: null,
-      comparisons: [
-        comparisonFromHistory(entry.primary),
-        ...entry.alternatives.map(comparisonFromHistory),
-      ],
-    });
-    setStatus(entry.status === "clarification" ? "clarification" : "success");
+    showHistoryEntry(entry);
   }
 
   function closeExportMenu() {
@@ -421,80 +243,8 @@ export function Generator() {
         ? result.comparisons.map((comparison) => comparison.text).slice(0, 20)
         : [];
 
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
     setFieldError(null);
-    setErrorMessage(null);
-    setResult(null);
-    setTraceMessage(null);
-    setStatus("loading");
-    setActiveBrief(brief);
-    setLastBrief(brief);
-
-    let receivedResult = false;
-    try {
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idea: brief.idea,
-          tone: brief.tone,
-          context: brief.context,
-          effect: brief.effect,
-          length: brief.length,
-          avoid,
-          variation: crypto.randomUUID(),
-        }),
-        signal: controller.signal,
-      });
-
-      if (!response.ok) {
-        let payload: ApiErrorPayload | null = null;
-        try {
-          payload = (await response.json()) as ApiErrorPayload;
-        } catch {
-          payload = null;
-        }
-        throw new StreamFailure(
-          payload?.error?.message ?? "Couldn't get that one started. Try again?",
-          payload?.error?.code,
-        );
-      }
-
-      await consumeSse(response, (event, data) => {
-        if (event === "trace") {
-          const trace = data as { type?: string; message?: string };
-          if (
-            LOADING_STEP_TYPES.has(trace.type ?? "") &&
-            typeof trace.message === "string" &&
-            trace.message.trim()
-          ) {
-            setTraceMessage(trace.message.trim());
-          }
-          return;
-        }
-        if (event === "error") {
-          const payload = data as ApiErrorPayload;
-          throw new StreamFailure(payload.error?.message ?? "Generation failed.", payload.error?.code);
-        }
-        if (event === "result") {
-          const agentResult = data as AgentResult;
-          receivedResult = true;
-          setResult(agentResult);
-          setStatus(agentResult.status === "clarification" ? "clarification" : "success");
-          recordHistory(brief, agentResult);
-        }
-      });
-
-      if (!receivedResult) {
-        throw new StreamFailure("Nothing came back. Try again?");
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
-      setErrorMessage(formatError(error));
-      setStatus("error");
-    }
+    await startGeneration(brief, avoid);
   }
 
   function startNew(event: React.FormEvent<HTMLFormElement>) {
@@ -514,16 +264,6 @@ export function Generator() {
     setEffect(nextEffect);
     setEffectTouched(false);
     void runGeneration("regenerate", { tone: nextTone, effect: nextEffect });
-  }
-
-  function applyExample(brief: ExampleBrief) {
-    setIdea(brief.idea);
-    setTone(brief.tone);
-    setContext(brief.context);
-    setEffect(brief.effect);
-    setEffectTouched(false);
-    setFieldError(null);
-    textareaRef.current?.focus();
   }
 
   function editBrief() {
@@ -662,20 +402,6 @@ export function Generator() {
           </details>
         </div>
 
-        <div className="examples" aria-label="Example prompts">
-          <span className="examples-label">Start from:</span>
-          {EXAMPLES.map((example) => (
-            <button
-              key={example.label}
-              type="button"
-              className="example-link"
-              onClick={() => applyExample(example.brief)}
-              disabled={loading}
-            >
-              {example.label}
-            </button>
-          ))}
-        </div>
       </form>
 
       <Inspiration

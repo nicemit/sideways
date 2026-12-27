@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { GenerationToaster } from "@/components/generation-toaster";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
+        <GenerationToaster />
       </body>
     </html>
   );
