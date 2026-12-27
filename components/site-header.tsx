@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { GitHubIcon } from "@/components/github-icon";
 
-export function SiteHeader({ current = "home" }: { current?: "home" | "wall" }) {
+export const GITHUB_URL = "https://github.com/nicemit/sideways";
+
+export function SiteHeader({ current = "home" }: { current?: "home" | "page" }) {
   return (
     <header className="site-header">
       <div className="home-column header-inner">
@@ -11,11 +14,21 @@ export function SiteHeader({ current = "home" }: { current?: "home" | "wall" }) 
         <div className="header-right">
           <span className="header-note">an ongoing fun experiment</span>
           <nav className="header-nav" aria-label="Site">
-            {current === "wall" ? (
-              <Link href="/">homepage</Link>
-            ) : (
+            {current === "home" ? (
               <Link href="/wall">the wall</Link>
+            ) : (
+              <Link href="/">homepage</Link>
             )}
+            <a
+              className="header-github"
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Sideways on GitHub"
+              title="View source on GitHub"
+            >
+              <GitHubIcon size={14} />
+            </a>
           </nav>
         </div>
       </div>
@@ -29,6 +42,14 @@ export function SiteFooter() {
       <p>
         <span aria-hidden="true">✳</span> Made for the fun of finding a better
         way to say it.
+      </p>
+      <p className="site-footer-links">
+        <Link href="/why">why i made this</Link>
+        <Link href="/how-it-works">how it works</Link>
+        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+          <GitHubIcon size={12} />
+          <span>GitHub</span>
+        </a>
       </p>
     </footer>
   );

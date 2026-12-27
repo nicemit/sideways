@@ -50,7 +50,7 @@ export default async function WallPage() {
   }
   return (
     <div className="page-shell">
-      <SiteHeader current="wall" />
+      <SiteHeader current="page" />
       <main className="home-main">
         <section className="wall-hero home-column" aria-labelledby="wall-title">
           <p className="stage-label">
