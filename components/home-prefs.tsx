@@ -36,14 +36,30 @@ export function HomePrefs() {
     <section className="home-prefs home-column" aria-label="Homepage display options">
       <span className="home-prefs-label">Show on homepage</span>
       <div className="home-prefs-options">
-        <label className="home-pref">
-          <input type="checkbox" checked={showFeatured} onChange={toggleFeatured} />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={showFeatured}
+          className={`home-toggle${showFeatured ? " is-on" : ""}`}
+          onClick={toggleFeatured}
+        >
+          <span className="home-toggle-track" aria-hidden="true">
+            <span className="home-toggle-thumb" />
+          </span>
           <span>Featured wall line</span>
-        </label>
-        <label className="home-pref">
-          <input type="checkbox" checked={showSuggestions} onChange={toggleSuggestions} />
+        </button>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={showSuggestions}
+          className={`home-toggle${showSuggestions ? " is-on" : ""}`}
+          onClick={toggleSuggestions}
+        >
+          <span className="home-toggle-track" aria-hidden="true">
+            <span className="home-toggle-thumb" />
+          </span>
           <span>Thought suggestions</span>
-        </label>
+        </button>
       </div>
     </section>
   );
