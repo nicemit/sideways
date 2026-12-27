@@ -132,8 +132,8 @@ export default function HowItWorksPage() {
                 each line. It also removes near-duplicates.
               </li>
               <li>
-                <strong>A rate limit.</strong> The server allows 10 new runs per minute per client
-                by default. It keeps this count in memory.
+                <strong>A rate limit.</strong> The server allows 5 new runs per minute and 15 new
+                runs per rolling day per client by default. It keeps these counts in memory.
               </li>
               <li>
                 <strong>Model mistakes.</strong> The app checks the structure of each result. A

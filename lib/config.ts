@@ -30,8 +30,9 @@ const envSchema = z.object({
   AGENT_TIMEOUT_MS: positiveInt(120_000, 5_000, 300_000),
   AGENT_TOOL_TIMEOUT_MS: positiveInt(45_000, 1_000, 120_000),
   AGENT_MAX_RESULTS: positiveInt(5, 1, 8),
-  RATE_LIMIT_MAX_REQUESTS: positiveInt(10, 1, 10_000),
+  RATE_LIMIT_MAX_REQUESTS: positiveInt(5, 1, 10_000),
   RATE_LIMIT_WINDOW_MS: positiveInt(60_000, 1_000, 3_600_000),
+  RATE_LIMIT_DAILY_MAX: positiveInt(15, 1, 1_000_000),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error", "silent"]).default("info"),
 });
 
@@ -64,6 +65,7 @@ export type ServerConfig = {
   rateLimit: {
     maxRequests: number;
     windowMs: number;
+    dailyMax: number;
   };
   logLevel: "debug" | "info" | "warn" | "error" | "silent";
 };
@@ -117,6 +119,7 @@ export function getServerConfig(): ServerConfig {
     rateLimit: {
       maxRequests: env.RATE_LIMIT_MAX_REQUESTS,
       windowMs: env.RATE_LIMIT_WINDOW_MS,
+      dailyMax: env.RATE_LIMIT_DAILY_MAX,
     },
     logLevel: env.LOG_LEVEL,
   };

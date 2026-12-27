@@ -18,7 +18,10 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const { id } = await params;
-  const limit = checkRateLimit(`wall-like:${clientKeyFromHeaders(request.headers)}`, 120, 60_000);
+  const limit = checkRateLimit(`wall-like:${clientKeyFromHeaders(request.headers)}`, {
+    maxRequests: 120,
+    windowMs: 60_000,
+  });
   if (!limit.allowed) {
     return json(
       { error: { code: "RATE_LIMITED", message: "Too many likes. Try again in a moment." } },

@@ -43,13 +43,31 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const clientKey = clientKeyFromHeaders(request.headers);
-  const limit = checkRateLimit(clientKey, config.rateLimit.maxRequests, config.rateLimit.windowMs);
+  const limit = checkRateLimit(clientKey, {
+    maxRequests: config.rateLimit.maxRequests,
+    windowMs: config.rateLimit.windowMs,
+    dailyMax: config.rateLimit.dailyMax,
+  });
   if (!limit.allowed) {
-    return jsonError(new SidewaysError("RATE_LIMITED", "Rate limit exceeded"), {
-      "Retry-After": String(Math.ceil(limit.resetInMs / 1_000)),
+    const rateLimitError =
+      limit.blockedBy === "day"
+        ? new SidewaysError("DAILY_LIMIT_REACHED", "Daily generation limit reached")
+        : new SidewaysError("RATE_LIMITED", "Rate limit exceeded");
+    log.warn("Generation rate limited", { scope: limit.blockedBy, retryAfterMs: limit.resetInMs });
+    return jsonError(rateLimitError, {
+      "Retry-After": String(Math.max(1, Math.ceil(limit.resetInMs / 1_000))),
+      "X-RateLimit-Limit": String(config.rateLimit.maxRequests),
       "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Daily-Limit": String(config.rateLimit.dailyMax),
+      "X-RateLimit-Daily-Remaining": String(limit.dailyRemaining ?? 0),
     });
   }
+  const rateLimitHeaders: Record<string, string> = {
+    "X-RateLimit-Limit": String(config.rateLimit.maxRequests),
+    "X-RateLimit-Remaining": String(limit.remaining),
+    "X-RateLimit-Daily-Limit": String(config.rateLimit.dailyMax),
+    "X-RateLimit-Daily-Remaining": String(limit.dailyRemaining ?? 0),
+  };
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
@@ -219,7 +237,7 @@ export async function POST(request: Request): Promise<Response> {
       Connection: "keep-alive",
       "X-Accel-Buffering": "no",
       "X-Request-Id": requestId,
-      "X-RateLimit-Remaining": String(limit.remaining),
+      ...rateLimitHeaders,
     },
   });
 }

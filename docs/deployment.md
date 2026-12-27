@@ -18,5 +18,5 @@ Production runs on Vercel from the public GitHub repository <https://github.com/
 ## Notes
 
 - The generation route sets `maxDuration = 150`.
-- The rate limiter is in-memory and per instance. Put a shared rate limiter in front of `/api/generate` for public traffic at scale.
+- The `/api/generate` limiter is in-memory and per instance (5 requests/minute and 15 requests per rolling day per IP by default). Put a shared rate limiter (for example a Vercel Firewall rate-limit rule) in front of `/api/generate` for stronger protection.
 - The repository is public. Keep secrets in Vercel environment variables only; never commit real keys or connection strings.

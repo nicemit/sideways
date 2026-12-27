@@ -14,6 +14,7 @@ export type ErrorCode =
   | "AGENT_BUDGET_EXCEEDED"
   | "NO_RESULTS"
   | "RATE_LIMITED"
+  | "DAILY_LIMIT_REACHED"
   | "INTERNAL";
 
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
@@ -32,6 +33,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   AGENT_BUDGET_EXCEEDED: 429,
   NO_RESULTS: 422,
   RATE_LIMITED: 429,
+  DAILY_LIMIT_REACHED: 429,
   INTERNAL: 500,
 };
 
@@ -47,7 +49,8 @@ const PUBLIC_MESSAGE: Partial<Record<ErrorCode, string>> = {
   AGENT_TIMEOUT: "The agent ran out of time. Try again with a shorter brief.",
   AGENT_BUDGET_EXCEEDED: "The agent reached its work limit. Try again.",
   NO_RESULTS: "The agent could not produce a strong enough comparison. Try rephrasing the brief.",
-  RATE_LIMITED: "Too many requests. Wait a moment and try again.",
+  RATE_LIMITED: "Too many requests. Wait a minute and try again.",
+  DAILY_LIMIT_REACHED: "You've reached the daily limit. Try again later.",
   INTERNAL: "Something went wrong on our side. Try again.",
 };
 

@@ -23,7 +23,7 @@ const config: ServerConfig = {
     toolTimeoutMs: 45_000,
     maxResults: 5,
   },
-  rateLimit: { maxRequests: 10, windowMs: 60_000 },
+  rateLimit: { maxRequests: 5, windowMs: 60_000, dailyMax: 15 },
   logLevel: "silent",
 };
 

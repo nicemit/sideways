@@ -1,41 +1,99 @@
-type Bucket = { timestamps: number[] };
+type Bucket = {
+  timestamps: number[];
+  retentionMs: number;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const globalStore = globalThis as unknown as { __sidewaysRateLimiter?: Map<string, Bucket> };
 const buckets = globalStore.__sidewaysRateLimiter ?? new Map<string, Bucket>();
 globalStore.__sidewaysRateLimiter = buckets;
 
+export interface RateLimitRule {
+  /** Maximum requests allowed in the short window. */
+  maxRequests: number;
+  /** Short window length in milliseconds. */
+  windowMs: number;
+  /** Optional maximum requests in a rolling 24-hour window. */
+  dailyMax?: number;
+}
+
+export type RateLimitScope = "minute" | "day";
+
 export interface RateLimitResult {
   allowed: boolean;
+  blockedBy: RateLimitScope | null;
   remaining: number;
+  dailyRemaining: number | null;
   resetInMs: number;
+}
+
+function cleanup(now: number): void {
+  if (buckets.size <= 10_000) return;
+  for (const [bucketKey, value] of buckets) {
+    const last = value.timestamps[value.timestamps.length - 1];
+    if (last === undefined || last <= now - value.retentionMs) {
+      buckets.delete(bucketKey);
+    }
+  }
 }
 
 /**
  * Lightweight per-instance sliding-window limiter. It protects the server-side
- * API key from casual abuse. A multi-instance deployment should also use a
+ * API key from casual abuse. Memory is not shared between serverless instances
+ * and resets on cold starts, so a multi-instance deployment should also add a
  * shared edge or Redis-based limiter.
  */
-export function checkRateLimit(key: string, maxRequests: number, windowMs: number, now = Date.now()): RateLimitResult {
-  const bucket = buckets.get(key) ?? { timestamps: [] };
-  const cutoff = now - windowMs;
-  bucket.timestamps = bucket.timestamps.filter((timestamp) => timestamp > cutoff);
-  const allowed = bucket.timestamps.length < maxRequests;
-  if (allowed) bucket.timestamps.push(now);
-  buckets.set(key, bucket);
+export function checkRateLimit(key: string, rule: RateLimitRule, now = Date.now()): RateLimitResult {
+  const { maxRequests, windowMs, dailyMax } = rule;
+  const retentionMs = dailyMax === undefined ? windowMs : Math.max(windowMs, DAY_MS);
+  const bucket = buckets.get(key) ?? { timestamps: [], retentionMs };
+  bucket.retentionMs = retentionMs;
 
-  if (buckets.size > 10_000) {
-    for (const [bucketKey, value] of buckets) {
-      if (value.timestamps.length === 0 || value.timestamps[value.timestamps.length - 1]! <= cutoff) {
-        buckets.delete(bucketKey);
-      }
-    }
+  const retentionCutoff = now - retentionMs;
+  bucket.timestamps = bucket.timestamps.filter((timestamp) => timestamp > retentionCutoff);
+
+  const minuteCutoff = now - windowMs;
+  const timestampsInWindow = bucket.timestamps.filter((timestamp) => timestamp > minuteCutoff);
+  const dailyHits = bucket.timestamps.length;
+  const minuteHits = timestampsInWindow.length;
+
+  if (dailyMax !== undefined && dailyHits >= dailyMax) {
+    const oldest = bucket.timestamps[0] ?? now;
+    buckets.set(key, bucket);
+    return {
+      allowed: false,
+      blockedBy: "day",
+      remaining: Math.max(0, maxRequests - minuteHits),
+      dailyRemaining: 0,
+      resetInMs: Math.max(0, oldest + DAY_MS - now),
+    };
   }
 
-  const oldest = bucket.timestamps[0] ?? now;
+  if (minuteHits >= maxRequests) {
+    const oldestInWindow = timestampsInWindow[0] ?? now;
+    buckets.set(key, bucket);
+    return {
+      allowed: false,
+      blockedBy: "minute",
+      remaining: 0,
+      dailyRemaining: dailyMax === undefined ? null : Math.max(0, dailyMax - dailyHits),
+      resetInMs: Math.max(0, oldestInWindow + windowMs - now),
+    };
+  }
+
+  bucket.timestamps.push(now);
+  buckets.set(key, bucket);
+  cleanup(now);
+
+  const activeInWindow = timestampsInWindow.length;
+  const firstInWindow = timestampsInWindow[0] ?? now;
   return {
-    allowed,
-    remaining: Math.max(0, maxRequests - bucket.timestamps.length),
-    resetInMs: Math.max(0, oldest + windowMs - now),
+    allowed: true,
+    blockedBy: null,
+    remaining: Math.max(0, maxRequests - activeInWindow - 1),
+    dailyRemaining: dailyMax === undefined ? null : Math.max(0, dailyMax - dailyHits - 1),
+    resetInMs: Math.max(0, firstInWindow + windowMs - now),
   };
 }
 

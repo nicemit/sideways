@@ -80,7 +80,7 @@ docker-compose.yml           local PostgreSQL 16 + pgvector on port 5433
 ## Known limitations
 
 - A full run performs several sequential model calls, so latency is typically 20–75 seconds and can approach the configured deadline on slower providers.
-- The rate limiter is in-memory and per instance. A multi-instance deployment should add a shared limiter at the edge or in Redis.
+- The `/api/generate` limiter is in-memory and per instance (5 requests/minute and 15 requests per rolling day per IP by default). Counts reset on cold starts and are not shared across instances; a multi-instance deployment should add a shared limiter at the edge or in Redis.
 - The Blob wall backend uses read-modify-write on one JSON document. It is fine for small traffic, but concurrent writes can race; use PostgreSQL for a busy public wall.
 - There is no admin UI for the expression library; use SQL or extend the seed script.
 - Model behavior varies. The runtime validates structure and provenance, but editorial judgment comes from the model, with deterministic repetition and score penalties as guardrails.

@@ -38,6 +38,8 @@ The essentials:
 
 All variables are documented in [`.env.example`](.env.example). For the full table, model switching, and no-database mode, see [docs/configuration.md](docs/configuration.md).
 
+`/api/generate` is limited to **5 requests per minute** and **15 requests per rolling day** per client IP by default. Counts are kept in memory per instance.
+
 ## Scripts
 
 ```bash

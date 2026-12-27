@@ -34,7 +34,7 @@ The response is `text/event-stream` with:
 - `event: result` — the final JSON object with `status`, `summary`, `comparisons`, `meta`, `trace`, and a compact `ledger` of turns, redacted tool arguments, outcomes, recoveries, stop reason, and finalization mode.
 - `event: error` — `{ "error": { "code": "...", "message": "..." } }`.
 
-Plain JSON errors are returned before streaming starts (validation, configuration, rate limit). The route is rate-limited to 10 requests per minute per client by default (`RATE_LIMIT_MAX_REQUESTS` / `RATE_LIMIT_WINDOW_MS`) and sets `maxDuration = 150` on Vercel.
+Plain JSON errors are returned before streaming starts (validation, configuration, rate limit). The route is rate-limited per client IP to 5 requests per minute and 15 requests per rolling 24 hours by default (`RATE_LIMIT_MAX_REQUESTS`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_DAILY_MAX`), returning `429` with `Retry-After` and `X-RateLimit-*` headers. Counts are in memory per instance. The route sets `maxDuration = 150` on Vercel.
 
 `GET /api/generate` is a small readiness probe:
 

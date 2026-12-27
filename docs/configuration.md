@@ -24,9 +24,14 @@ The app and its scripts load `.env.local` (then `.env`) automatically. Copy [`.e
 | `AGENT_TIMEOUT_MS` | `120000` | Whole-run deadline. Research stops early to reserve time for the final edit. |
 | `AGENT_TOOL_TIMEOUT_MS` | `45000` | Per-tool deadline. |
 | `AGENT_MAX_RESULTS` | `5` | Maximum shortlist size. |
-| `RATE_LIMIT_MAX_REQUESTS` | `10` | Per-instance `/api/generate` requests per window. |
-| `RATE_LIMIT_WINDOW_MS` | `60000` | Rate-limit window. |
+| `RATE_LIMIT_MAX_REQUESTS` | `5` | Per-instance `/api/generate` requests per short window. |
+| `RATE_LIMIT_WINDOW_MS` | `60000` | Short rate-limit window. |
+| `RATE_LIMIT_DAILY_MAX` | `15` | Per-instance `/api/generate` requests per client IP in a rolling 24-hour window. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`, or `silent`. |
+
+### Rate limits
+
+`/api/generate` allows **5 requests per minute** and **15 requests per rolling 24 hours** per client IP by default. Counts are kept in memory per serverless instance, so they reset on cold starts and are not shared across instances. For stronger protection, add a Vercel Firewall rate-limit rule or a shared Redis/PostgreSQL limiter in front.
 
 ## Run without PostgreSQL
 
