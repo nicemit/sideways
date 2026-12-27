@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AgentFlow } from "@/components/agent-flow";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { SITE_OG_IMAGE, SITE_SOCIAL_DESCRIPTION } from "@/lib/site";
@@ -29,38 +30,6 @@ export const metadata: Metadata = {
   },
 };
 
-const TOOLS = [
-  {
-    name: "analyze_intent",
-    title: "Read the brief",
-    body: "Find the subject, feeling, themes, and clichés to avoid.",
-  },
-  {
-    name: "search_expressions",
-    title: "Search the library",
-    body: "Find existing lines with similar words or themes. Add the best matches to the candidate pool.",
-  },
-  {
-    name: "explore_angles",
-    title: "Explore angles",
-    body: "Ask the model for new domains, vehicles, and example setups.",
-  },
-  {
-    name: "generate_candidates",
-    title: "Write candidates",
-    body: "Ask the model for new lines from the brief, the angles, and the library references.",
-  },
-  {
-    name: "evaluate_candidates",
-    title: "Evaluate candidates",
-    body: "Score each line for relevance, originality, humor, tone fit, and naturalness. Mark repeats and weak lines.",
-  },
-  {
-    name: "refine_candidates",
-    title: "Refine candidates",
-    body: "Ask the model to rewrite selected lines. Keep each change note separate from the final text.",
-  },
-];
 
 export default function HowItWorksPage() {
   return (
@@ -79,14 +48,15 @@ export default function HowItWorksPage() {
               Sideways uses a small agent. The agent plans each step, calls tools, and checks its
               own candidates before it answers.
             </p>
-            <svg className="prose-turn" viewBox="0 0 720 110" fill="none" aria-hidden="true" focusable="false">
+            <svg className="prose-loop" viewBox="0 0 520 110" fill="none" aria-hidden="true" focusable="false">
               <path
-                d="M6 86C120 86 108 24 190 24s64 62 142 62 62-58 146-58 78 42 232 42"
+                d="M28 78C28 28 170 10 300 20s190 76 40 72C220 88 138 56 28 78Z"
                 stroke="currentColor"
                 strokeWidth="1.5"
                 strokeLinecap="round"
               />
-              <circle cx="190" cy="24" r="4" fill="currentColor" />
+              <path d="M22 68L30 79L42 70" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="300" cy="20" r="4" fill="currentColor" />
             </svg>
           </header>
 
@@ -108,18 +78,7 @@ export default function HowItWorksPage() {
 
           <Reveal className="prose-section" delay={70}>
             <h2>The tools the agent can call</h2>
-            <div className="flow-steps">
-              {TOOLS.map((tool, index) => (
-                <Reveal key={tool.name} className="flow-step" delay={index * 70}>
-                  <div className="flow-step-head">
-                    <span className="flow-step-num">0{index + 1}</span>
-                    <h3>{tool.title}</h3>
-                  </div>
-                  <p>{tool.body}</p>
-                  <code className="flow-tool">{tool.name}</code>
-                </Reveal>
-              ))}
-            </div>
+            <AgentFlow />
           </Reveal>
 
           <Reveal className="prose-section" delay={70}>
