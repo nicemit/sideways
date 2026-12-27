@@ -145,8 +145,9 @@ export default function HowItWorksPage() {
           <Reveal className="prose-section" delay={70}>
             <h2>Where the lines go</h2>
             <p>
-              A successful run sends its lines to the public wall. The wall shows the line, the
-              original thought, the tone, and the length. It does not store your name or account.
+              A successful run sends its top line to the public wall. The wall keeps one line for
+              each original thought. It shows the line, the original thought, the tone, and the
+              length. It does not store your name or account.
             </p>
             <p>
               The wall stores lines in a private Vercel Blob store. When you add a PostgreSQL
