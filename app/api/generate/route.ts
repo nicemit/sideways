@@ -151,6 +151,7 @@ export async function POST(request: Request): Promise<Response> {
               tone: agentRequest.tone,
               context: agentRequest.context,
               effect: agentRequest.effect,
+              length: agentRequest.length,
               comparisons: result.comparisons,
             });
             if (published > 0) {

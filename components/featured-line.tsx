@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LikeButton } from "@/components/like-button";
-import { hasVisitedBefore, markVisited } from "@/lib/wall/client";
+import { featuredHidden, hasVisitedBefore, markVisited, setFeaturedHidden } from "@/lib/wall/client";
 import type { WallLine, WallListResponse } from "@/lib/wall/types";
 
 /**
@@ -13,6 +13,7 @@ import type { WallLine, WallListResponse } from "@/lib/wall/types";
  */
 export function FeaturedLine() {
   const [line, setLine] = useState<WallLine | null>(null);
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     if (!hasVisitedBefore()) {
@@ -21,31 +22,49 @@ export function FeaturedLine() {
     }
     const controller = new AbortController();
     let active = true;
-    fetch("/api/lines?sort=top&limit=12", { cache: "no-store", signal: controller.signal })
-      .then((response) => (response.ok ? (response.json() as Promise<WallListResponse>) : null))
-      .then((data) => {
-        if (!active || !data || !data.available || data.lines.length === 0) return;
-        const pick = data.lines[Math.floor(Math.random() * data.lines.length)];
-        setLine(pick ?? null);
-      })
-      .catch(() => {
-        // Teaser is optional; stay quiet if the wall is unavailable.
-      });
+    const timer = window.setTimeout(() => {
+      if (!active) return;
+      if (featuredHidden()) {
+        setHidden(true);
+        return;
+      }
+      fetch("/api/lines?sort=top&limit=12", { cache: "no-store", signal: controller.signal })
+        .then((response) => (response.ok ? (response.json() as Promise<WallListResponse>) : null))
+        .then((data) => {
+          if (!active || !data || !data.available || data.lines.length === 0) return;
+          const pick = data.lines[Math.floor(Math.random() * data.lines.length)];
+          setLine(pick ?? null);
+        })
+        .catch(() => {
+          // Teaser is optional; stay quiet if the wall is unavailable.
+        });
+    }, 0);
     return () => {
       active = false;
+      window.clearTimeout(timer);
       controller.abort();
     };
   }, []);
 
-  if (!line) return null;
+  if (!line || hidden) return null;
+
+  function hide() {
+    setFeaturedHidden(true);
+    setHidden(true);
+  }
 
   return (
     <aside className="featured-wall home-column" aria-label="A line from the wall">
       <div className="featured-wall-head">
         <span className="featured-wall-label">from the wall</span>
-        <Link className="featured-wall-more" href="/wall">
-          see all lines ↗
-        </Link>
+        <div className="featured-wall-head-actions">
+          <button type="button" className="featured-wall-hide" onClick={hide}>
+            hide
+          </button>
+          <Link className="featured-wall-more" href="/wall">
+            see all lines ↗
+          </Link>
+        </div>
       </div>
       <div className="featured-wall-body">
         <Link className="featured-wall-link" href="/wall">

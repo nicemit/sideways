@@ -1,5 +1,41 @@
 const VISITED_KEY = "sideways.visited.v1";
 const LIKES_KEY = "sideways.likes.v1";
+const SUGGESTIONS_HIDDEN_KEY = "sideways.suggestions.hidden.v1";
+const FEATURED_HIDDEN_KEY = "sideways.featured.hidden.v1";
+
+function readFlag(key: string): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(key: string, enabled: boolean): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(key, enabled ? "1" : "0");
+    }
+  } catch {
+    // Storage may be unavailable in private or restricted contexts.
+  }
+}
+
+export function suggestionsHidden(): boolean {
+  return readFlag(SUGGESTIONS_HIDDEN_KEY);
+}
+
+export function setSuggestionsHidden(hidden: boolean): void {
+  writeFlag(SUGGESTIONS_HIDDEN_KEY, hidden);
+}
+
+export function featuredHidden(): boolean {
+  return readFlag(FEATURED_HIDDEN_KEY);
+}
+
+export function setFeaturedHidden(hidden: boolean): void {
+  writeFlag(FEATURED_HIDDEN_KEY, hidden);
+}
 
 export function hasVisitedBefore(): boolean {
   try {

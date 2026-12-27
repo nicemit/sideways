@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  featuredHidden,
   hasLikedLine,
   hasVisitedBefore,
   likedLineIds,
   markVisited,
   rememberLikedLine,
+  setFeaturedHidden,
+  setSuggestionsHidden,
+  suggestionsHidden,
 } from "@/lib/wall/client";
 import { memoryStorage } from "@/tests/helpers/history";
 
@@ -38,6 +42,22 @@ describe("wall client storage", () => {
     expect(likedLineIds()).toEqual(["line-1", "line-2"]);
     expect(hasLikedLine("line-1")).toBe(true);
     expect(hasLikedLine("line-3")).toBe(false);
+  });
+
+  it("stores homepage display preferences", () => {
+    const { storage } = memoryStorage();
+    vi.stubGlobal("window", { localStorage: storage });
+
+    expect(suggestionsHidden()).toBe(false);
+    expect(featuredHidden()).toBe(false);
+    setSuggestionsHidden(true);
+    setFeaturedHidden(true);
+    expect(suggestionsHidden()).toBe(true);
+    expect(featuredHidden()).toBe(true);
+    setSuggestionsHidden(false);
+    setFeaturedHidden(false);
+    expect(suggestionsHidden()).toBe(false);
+    expect(featuredHidden()).toBe(false);
   });
 
   it("fails closed when storage is unavailable or corrupted", () => {

@@ -15,9 +15,11 @@ CREATE TABLE IF NOT EXISTS sideways_lines (
   tone text NOT NULL DEFAULT 'funny',
   context text NOT NULL DEFAULT 'everyday',
   effect text NOT NULL DEFAULT 'laugh',
+  length text NOT NULL DEFAULT 'balanced',
   like_count integer NOT NULL DEFAULT 0 CHECK (like_count >= 0),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE sideways_lines ADD COLUMN IF NOT EXISTS length text NOT NULL DEFAULT 'balanced';
 CREATE INDEX IF NOT EXISTS sideways_lines_likes_idx
   ON sideways_lines (like_count DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS sideways_lines_created_idx
@@ -36,6 +38,7 @@ interface WallRow {
   tone: string;
   context: string;
   effect: string;
+  length: string;
   like_count: number;
   created_at: Date | string;
 }
@@ -65,6 +68,7 @@ function toWallLine(row: WallRow): WallLine {
     tone: row.tone,
     context: row.context,
     effect: row.effect,
+    length: row.length || "balanced",
     likeCount: Number(row.like_count) || 0,
     createdAt,
   };
@@ -86,8 +90,8 @@ export async function publishGeneratedLines(input: PublishInput): Promise<number
     const text = comparison.text.trim();
     if (!text) continue;
     const result = await pool.query(
-      `INSERT INTO sideways_lines (text, thought, kind, source, explanation, tone, context, effect)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO sideways_lines (text, thought, kind, source, explanation, tone, context, effect, length)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        ON CONFLICT (text) DO NOTHING`,
       [
         text,
@@ -98,6 +102,7 @@ export async function publishGeneratedLines(input: PublishInput): Promise<number
         input.tone,
         input.context,
         input.effect,
+        input.length,
       ],
     );
     inserted += result.rowCount ?? 0;
@@ -121,7 +126,7 @@ export async function listWallLines(input: {
   const order = sort === "new" ? "created_at DESC, id DESC" : "like_count DESC, created_at DESC, id DESC";
   const [rowsResult, countResult] = await Promise.all([
     pool.query<WallRow>(
-      `SELECT id, text, thought, kind, source, explanation, tone, context, effect, like_count, created_at
+      `SELECT id, text, thought, kind, source, explanation, tone, context, effect, length, like_count, created_at
        FROM sideways_lines
        ORDER BY ${order}
        LIMIT $1 OFFSET $2`,

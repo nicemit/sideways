@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HomePrefs } from "@/components/home-prefs";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Wall } from "@/components/wall";
 
@@ -29,6 +30,7 @@ export default function WallPage() {
             Say it sideways <span aria-hidden="true">→</span>
           </Link>
         </section>
+        <HomePrefs />
         <Wall />
       </main>
       <SiteFooter />

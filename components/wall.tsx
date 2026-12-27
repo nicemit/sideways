@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LikeButton } from "@/components/like-button";
-import { TONE_BY_ID } from "@/lib/domain/options";
+import { LENGTH_BY_ID, TONE_BY_ID } from "@/lib/domain/options";
 import { relativeTime } from "@/lib/history";
 import type { WallLine, WallListResponse, WallSort } from "@/lib/wall/types";
 
@@ -75,6 +75,11 @@ export function Wall() {
   function toneLabel(tone: string): string {
     const entry = (TONE_BY_ID as Record<string, { label: string } | undefined>)[tone];
     return entry?.label ?? tone;
+  }
+
+  function lengthLabel(length: string): string {
+    const entry = (LENGTH_BY_ID as Record<string, { label: string } | undefined>)[length];
+    return entry?.label ?? length;
   }
 
   return (
@@ -152,6 +157,7 @@ export function Wall() {
                   </p>
                   <div className="wall-meta">
                     <span>{toneLabel(line.tone)}</span>
+                    {line.length ? <span>{lengthLabel(line.length)}</span> : null}
                     <span>{SOURCE_LABEL[line.source] ?? line.source}</span>
                     <span>{relativeTime(new Date(line.createdAt).getTime())}</span>
                   </div>

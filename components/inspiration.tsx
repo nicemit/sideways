@@ -2,6 +2,7 @@
 
 import type { InspirationItem } from "@/lib/inspiration";
 import { Eye, EyeOff, Shuffle } from "lucide-react";
+import { setSuggestionsHidden, suggestionsHidden } from "@/lib/wall/client";
 import {
   useCallback,
   useEffect,
@@ -12,7 +13,6 @@ import {
 
 const ROTATE_MS = 10_000;
 const FADE_MS = 240;
-const HIDDEN_KEY = "sideways.suggestions.hidden.v1";
 const WIDE_QUERY = "(min-width: 761px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -91,11 +91,7 @@ export function Inspiration({
     const timer = window.setTimeout(() => {
       setRotation({ order: shuffle(items), start: 0 });
       setReady(true);
-      try {
-        setHidden(window.localStorage.getItem(HIDDEN_KEY) === "1");
-      } catch {
-        // Storage may be unavailable in private or restricted contexts.
-      }
+      setHidden(suggestionsHidden());
     }, 0);
     return () => window.clearTimeout(timer);
   }, [items]);
@@ -155,11 +151,7 @@ export function Inspiration({
     const next = !hidden;
     setHidden(next);
     setUserPaused(true);
-    try {
-      window.localStorage.setItem(HIDDEN_KEY, next ? "1" : "0");
-    } catch {
-      // Storage may be unavailable.
-    }
+    setSuggestionsHidden(next);
   }
 
   return (

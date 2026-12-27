@@ -34,7 +34,12 @@ async function readSnapshot(): Promise<Snapshot> {
   try {
     const parsed: unknown = JSON.parse(text);
     const lines = Array.isArray(parsed) ? parsed.filter(isWallLine) : [];
-    return { lines: lines.map((line) => ({ ...line })) };
+    return {
+      lines: lines.map((line) => ({
+        ...line,
+        length: typeof line.length === "string" && line.length ? line.length : "balanced",
+      })),
+    };
   } catch {
     return { lines: [] };
   }
@@ -90,6 +95,7 @@ export async function publishGeneratedLinesBlob(input: PublishInput): Promise<nu
         tone: input.tone,
         context: input.context,
         effect: input.effect,
+        length: input.length,
         likeCount: 0,
         createdAt: new Date().toISOString(),
       });

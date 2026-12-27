@@ -5,6 +5,7 @@ export interface PublishInput {
   tone: string;
   context: string;
   effect: string;
+  length: string;
   comparisons: Array<{
     text: string;
     kind: string;
@@ -23,6 +24,7 @@ export interface WallLine {
   tone: string;
   context: string;
   effect: string;
+  length: string;
   likeCount: number;
   createdAt: string;
 }
