@@ -3737,3 +3737,26 @@ a {
     animation: none;
   }
 }
+
+
+.waiting {
+  padding-bottom: 14px;
+}
+
+.waiting-note {
+  max-width: 540px;
+  margin: 0 0 36px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.waiting-note a {
+  color: var(--accent-deep);
+  text-underline-offset: 3px;
+}
+
+.waiting-note a:hover,
+.waiting-note a:focus-visible {
+  color: var(--ink);
+}

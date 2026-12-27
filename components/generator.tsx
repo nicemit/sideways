@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ComparisonLine } from "@/components/comparison-line";
 import { Dropdown, type DropdownOption } from "@/components/dropdown";
 import { History } from "@/components/history";
@@ -8,10 +9,12 @@ import { WheelMark } from "@/components/wheel-mark";
 import { buildGenerationMarkdown, buildSkillMarkdown } from "@/lib/export";
 import {
   clearHistoryEntries,
+  hydrateDraft,
   hydrateHistory,
   removeHistoryEntry,
   showHistoryEntry,
   startGeneration,
+  updateDraft,
   useGenerationState,
   type Brief,
 } from "@/lib/generation-store";
@@ -26,7 +29,6 @@ import {
   defaultEffectForTone,
   type Context,
   type Effect,
-  type ExpressionLength,
   type Tone,
 } from "@/lib/domain/options";
 import { ArrowRight, Download, RefreshCw } from "lucide-react";
@@ -50,13 +52,9 @@ export function Generator() {
     activeBrief,
     lastBrief,
     history,
+    draft,
   } = generation;
-  const [idea, setIdea] = useState("");
-  const [tone, setTone] = useState<Tone>("funny");
-  const [length, setLength] = useState<ExpressionLength>("balanced");
-  const [context, setContext] = useState<Context>("everyday");
-  const [effect, setEffect] = useState<Effect>(() => defaultEffectForTone("funny"));
-  const [effectTouched, setEffectTouched] = useState(false);
+  const { idea, tone, context, effect, length, effectTouched } = draft;
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -90,6 +88,7 @@ export function Generator() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setResultsRoot(document.getElementById("results-root"));
+      hydrateDraft();
       hydrateHistory();
       setHistoryReady(true);
     }, 0);
@@ -172,12 +171,14 @@ export function Generator() {
 
   function restoreHistory(entry: HistoryEntry) {
     if (loading) return;
-    setIdea(entry.thought);
-    setTone(entry.tone);
-    setContext(entry.context);
-    setEffect(entry.effect);
-    setLength(entry.length);
-    setEffectTouched(true);
+    updateDraft({
+      idea: entry.thought,
+      tone: entry.tone,
+      context: entry.context,
+      effect: entry.effect,
+      length: entry.length,
+      effectTouched: true,
+    });
     setFieldError(null);
     showHistoryEntry(entry);
   }
@@ -253,16 +254,17 @@ export function Generator() {
   }
 
   function chooseTone(nextTone: Tone) {
-    setTone(nextTone);
-    if (!effectTouched) setEffect(defaultEffectForTone(nextTone));
+    if (effectTouched) {
+      updateDraft({ tone: nextTone });
+    } else {
+      updateDraft({ tone: nextTone, effect: defaultEffectForTone(nextTone) });
+    }
   }
 
   function tryAnotherTone(nextTone: Tone) {
     if (loading || nextTone === (activeBrief?.tone ?? tone)) return;
     const nextEffect = defaultEffectForTone(nextTone);
-    setTone(nextTone);
-    setEffect(nextEffect);
-    setEffectTouched(false);
+    updateDraft({ tone: nextTone, effect: nextEffect, effectTouched: false });
     void runGeneration("regenerate", { tone: nextTone, effect: nextEffect });
   }
 
@@ -273,7 +275,7 @@ export function Generator() {
 
   function startFromThought(text: string) {
     if (loading) return;
-    setIdea(text);
+    updateDraft({ idea: text });
     setFieldError(null);
     void runGeneration("new", { idea: text, tone, context, effect, length });
   }
@@ -307,7 +309,7 @@ export function Generator() {
             value={idea}
             maxLength={600}
             onChange={(event) => {
-              setIdea(event.target.value);
+              updateDraft({ idea: event.target.value });
               if (fieldError) setFieldError(null);
             }}
             aria-invalid={Boolean(fieldError)}
@@ -352,7 +354,7 @@ export function Generator() {
                     className={`length-option${length === option.id ? " is-selected" : ""}`}
                     aria-pressed={length === option.id}
                     title={option.description}
-                    onClick={() => setLength(option.id)}
+                    onClick={() => updateDraft({ length: option.id })}
                     disabled={loading}
                   >
                     {option.label}
@@ -378,7 +380,7 @@ export function Generator() {
                 <Dropdown
                   value={context}
                   options={CONTEXT_OPTIONS}
-                  onChange={(value) => setContext(value as Context)}
+                  onChange={(value) => updateDraft({ context: value as Context })}
                   labelledBy="context-label"
                   disabled={loading}
                 />
@@ -391,8 +393,7 @@ export function Generator() {
                   value={effect}
                   options={EFFECT_OPTIONS}
                   onChange={(value) => {
-                    setEffect(value as Effect);
-                    setEffectTouched(true);
+                    updateDraft({ effect: value as Effect, effectTouched: true });
                   }}
                   labelledBy="effect-label"
                   disabled={loading}
@@ -436,13 +437,21 @@ export function Generator() {
               </p>
 
               {loading ? (
-                <div className="waiting" aria-hidden="true">
-                  <WheelMark className="waiting-mark" size={25} />
-                  <p>{traceMessage ?? "Thinking it through…"}</p>
-                  <div className="waiting-progress">
-                    <span />
+                <>
+                  <div className="waiting" aria-hidden="true">
+                    <WheelMark className="waiting-mark" size={25} />
+                    <p>{traceMessage ?? "Thinking it through…"}</p>
+                    <div className="waiting-progress">
+                      <span />
+                    </div>
                   </div>
-                </div>
+                  <p className="waiting-note">
+                    You can keep browsing while this runs. Read{" "}
+                    <Link href="/how-it-works">how it works</Link> or{" "}
+                    <Link href="/why">why I made this</Link>. We&apos;ll notify you when
+                    your lines are ready.
+                  </p>
+                </>
               ) : null}
 
               {status === "error" ? (

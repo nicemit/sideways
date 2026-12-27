@@ -11,11 +11,15 @@ import {
   saveHistory,
   type HistoryEntry,
 } from "@/lib/history";
-import type {
-  Context,
-  Effect,
-  ExpressionLength,
-  Tone,
+import {
+  CONTEXT_IDS,
+  EFFECT_IDS,
+  LENGTH_IDS,
+  TONE_IDS,
+  type Context,
+  type Effect,
+  type ExpressionLength,
+  type Tone,
 } from "@/lib/domain/options";
 import { truncate } from "@/lib/text";
 
@@ -34,6 +38,10 @@ export interface Brief {
   length: ExpressionLength;
 }
 
+export interface GenerationDraft extends Brief {
+  effectTouched: boolean;
+}
+
 export interface GenerationNotice {
   id: number;
   kind: "success" | "clarification" | "error";
@@ -50,6 +58,7 @@ export interface GenerationState {
   lastBrief: Brief | null;
   notice: GenerationNotice | null;
   history: HistoryEntry[];
+  draft: GenerationDraft;
 }
 
 interface ApiErrorPayload {
@@ -57,6 +66,17 @@ interface ApiErrorPayload {
 }
 
 const LOADING_STEP_TYPES = new Set(["status", "tool_started", "finalizing"]);
+
+const DEFAULT_DRAFT: GenerationDraft = {
+  idea: "",
+  tone: "funny",
+  context: "everyday",
+  effect: "laugh",
+  length: "balanced",
+  effectTouched: false,
+};
+
+const DRAFT_KEY = "sideways.draft.v1";
 
 let state: GenerationState = {
   status: "idle",
@@ -67,6 +87,7 @@ let state: GenerationState = {
   lastBrief: null,
   notice: null,
   history: [],
+  draft: { ...DEFAULT_DRAFT },
 };
 
 let noticeSeq = 0;
@@ -198,6 +219,52 @@ function makeErrorNotice(message: string): GenerationNotice {
     title: "That one took a wrong turn.",
     message,
   };
+}
+
+function isDraftValue<T extends string>(value: unknown, ids: readonly string[]): value is T {
+  return typeof value === "string" && (ids as readonly string[]).includes(value);
+}
+
+export function hydrateDraft(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return;
+    const value = parsed as Partial<GenerationDraft>;
+    updateState({
+      draft: {
+        idea: typeof value.idea === "string" ? value.idea : state.draft.idea,
+        tone: isDraftValue<Tone>(value.tone, TONE_IDS) ? value.tone : state.draft.tone,
+        context: isDraftValue<Context>(value.context, CONTEXT_IDS)
+          ? value.context
+          : state.draft.context,
+        effect: isDraftValue<Effect>(value.effect, EFFECT_IDS) ? value.effect : state.draft.effect,
+        length: isDraftValue<ExpressionLength>(value.length, LENGTH_IDS)
+          ? value.length
+          : state.draft.length,
+        effectTouched:
+          typeof value.effectTouched === "boolean"
+            ? value.effectTouched
+            : state.draft.effectTouched,
+      },
+    });
+  } catch {
+    // Ignore unavailable or corrupted session storage.
+  }
+}
+
+export function updateDraft(patch: Partial<GenerationDraft>): void {
+  const draft = { ...state.draft, ...patch };
+  updateState({ draft });
+  try {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    }
+  } catch {
+    // Session storage may be unavailable.
+  }
 }
 
 export function hydrateHistory(): void {

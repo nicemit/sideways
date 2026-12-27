@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dismissGenerationNotice,
   getGenerationState,
+  hydrateDraft,
   startGeneration,
+  updateDraft,
 } from "@/lib/generation-store";
 import { memoryStorage } from "@/tests/helpers/history";
 
@@ -78,6 +80,54 @@ describe("generation store", () => {
     expect(state.notice?.kind).toBe("success");
     expect(state.notice?.title).toContain("ready");
     expect(state.history[0]?.primary.text).toBe("He's a calendar with a pulse.");
+  });
+
+  it("keeps form fields across navigation and reload via the store and session storage", () => {
+    const { storage } = memoryStorage();
+    vi.stubGlobal("window", {
+      sessionStorage: storage,
+      localStorage: memoryStorage().storage,
+      location: { pathname: "/why" },
+    });
+
+    updateDraft({
+      idea: "A car that looks fast and isn't.",
+      tone: "dark",
+      context: "workplace",
+      effect: "roast",
+      length: "short",
+      effectTouched: true,
+    });
+    expect(getGenerationState().draft).toMatchObject({
+      idea: "A car that looks fast and isn't.",
+      tone: "dark",
+      context: "workplace",
+      effect: "roast",
+      length: "short",
+      effectTouched: true,
+    });
+    expect(storage.getItem("sideways.draft.v1")).toContain("A car that looks fast");
+
+    storage.setItem(
+      "sideways.draft.v1",
+      JSON.stringify({
+        idea: "A thought restored from session storage.",
+        tone: "warm",
+        context: "family",
+        effect: "think",
+        length: "long",
+        effectTouched: false,
+      }),
+    );
+    hydrateDraft();
+    expect(getGenerationState().draft).toMatchObject({
+      idea: "A thought restored from session storage.",
+      tone: "warm",
+      context: "family",
+      effect: "think",
+      length: "long",
+      effectTouched: false,
+    });
   });
 
   it("publishes an error notice when the request fails", async () => {
