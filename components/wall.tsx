@@ -157,12 +157,12 @@ export function Wall({ initialData }: { initialData?: WallListResponse } = {}) {
             {lines.map((line) => (
               <li className="wall-item" key={line.id}>
                 <div className="wall-item-main">
+                  <p className="wall-thought">
+                    <span>thought</span> “{line.thought}”
+                  </p>
                   <blockquote className="wall-quote">
                     <p>{line.text}</p>
                   </blockquote>
-                  <p className="wall-thought">
-                    <span>on</span> “{line.thought}”
-                  </p>
                   <div className="wall-meta">
                     <span>{toneLabel(line.tone)}</span>
                     {line.length ? <span>{lengthLabel(line.length)}</span> : null}

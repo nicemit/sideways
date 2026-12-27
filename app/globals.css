@@ -2229,7 +2229,7 @@ a {
 }
 
 .wall-thought {
-  margin-top: 10px;
+  margin: 0 0 10px;
   color: var(--ink-soft);
   font-size: 13.5px;
   line-height: 1.45;
