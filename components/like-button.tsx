@@ -1,9 +1,34 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Heart } from "lucide-react";
 import { hasLikedLine, rememberLikedLine } from "@/lib/wall/client";
 import type { WallLikeResponse } from "@/lib/wall/types";
+
+function KatanaIcon() {
+  return (
+    <svg
+      className="katana-icon"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path
+        d="M8.7 15.3C11.1 12.9 17.6 5.8 21.2 2.2c.6-.6 1.4.2.8.8-3.6 3.7-10.3 10.4-12.7 12.8Z"
+        fill="currentColor"
+        stroke="none"
+      />
+      <path d="M7.1 13.7l3.3 3.4" />
+      <path d="M8.3 16.7l-4 4.1" strokeWidth="2.1" />
+      <circle cx="3.6" cy="21.4" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 
 export function LikeButton({
   id,
@@ -59,7 +84,7 @@ export function LikeButton({
       aria-label={failed ? "Could not like that. Try again." : label}
       title={failed ? "Could not like that. Try again." : label}
     >
-      <Heart size={15} aria-hidden="true" fill={liked ? "currentColor" : "none"} />
+      <KatanaIcon />
       <span>{count}</span>
     </button>
   );
