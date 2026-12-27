@@ -6,7 +6,7 @@ import { SITE_OG_IMAGE, SITE_SOCIAL_DESCRIPTION } from "@/lib/site";
 
 const TITLE = "Why I made this — Sideways";
 const DESCRIPTION =
-  "Why Sideways exists: a small, fun experiment in finding clearer, sharper, and funnier ways to say a plain thought.";
+  "Why Sideways exists: a fun experiment inspired by the playful comparisons in classic Top Gear UK car reviews.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -43,8 +43,9 @@ export default function WhyPage() {
               Why I made <em>Sideways.</em>
             </h1>
             <p className="prose-lede">
-              I built Sideways for fun. I wanted a small tool that helps me find a better way to
-              say a plain thought.
+              I watched a lot of classic Top Gear UK. It is so much fun. The presenters used
+              strange comparisons while they reviewed cars. They also used them when they talked to
+              each other. That gave me an idea.
             </p>
             <svg className="prose-turn" viewBox="0 0 720 110" fill="none" aria-hidden="true" focusable="false">
               <path
@@ -58,14 +59,32 @@ export default function WhyPage() {
           </header>
 
           <Reveal className="prose-section">
-            <h2>A plain sentence has a limit</h2>
+            <h2>The idea</h2>
             <p>
-              A plain sentence can give the facts. It can also miss the feeling. A comparison can
-              show the feeling with a concrete image.
+              A car review can be fun because of the words. The presenters compared a car to an
+              odd object and made their point land. I thought: why not try to generate one of those
+              lines?
             </p>
             <p>
-              I do not want a random joke. I want a line that keeps the meaning and makes the
-              reader stop for a second.
+              Sideways tries to write comparisons in that spirit. It connects an ordinary thing to
+              an unexpected thing, then it stops. The goal is a line that is funny, clear, and a
+              little sideways.
+            </p>
+          </Reveal>
+
+          <Reveal className="prose-section" delay={70}>
+            <h2>Why the name Sideways</h2>
+            <blockquote className="prose-quote">
+              <p>Cars can go sideways. Words can go sideways too.</p>
+            </blockquote>
+            <p>
+              The name works in two ways. A car can slide sideways. A sentence can turn sideways
+              too. A comparison turns a thought in a new direction and lets the reader see the same
+              thing from a different angle.
+            </p>
+            <p>
+              That double meaning felt right. Sideways is about cars, jokes, and the fun of saying
+              something in a strange new way.
             </p>
           </Reveal>
 
@@ -73,18 +92,19 @@ export default function WhyPage() {
             <h2>What I wanted</h2>
             <ul className="prose-list">
               <li>
+                <strong>Make it fun.</strong> A good line should make you smile. It should not feel
+                like a writing exam.
+              </li>
+              <li>
                 <strong>Keep the meaning.</strong> The line must describe the same situation. It
                 must not describe a different one.
               </li>
               <li>
-                <strong>Make it land.</strong> The line should be clear on the first read. A good
-                line feels simple after you hear it.
+                <strong>Make it land.</strong> The line should be clear on the first read.
               </li>
               <li>
-                <strong>Show the work.</strong> The agent explains each candidate in plain words.
-              </li>
-              <li>
-                <strong>Stay playful.</strong> This is an experiment. It is not a writing exam.
+                <strong>Stay playful.</strong> This is an experiment. It is fine to make something
+                silly.
               </li>
             </ul>
           </Reveal>
@@ -92,9 +112,10 @@ export default function WhyPage() {
           <Reveal className="prose-section" delay={70}>
             <h2>What I did not want</h2>
             <p>
-              Sideways does not copy a named presenter, show, or writer. It uses one simple idea:
-              connect an ordinary thing to an unexpected thing, then stop.
+              Sideways is not affiliated with Top Gear or any presenter. It does not copy their
+              lines or voices. It only borrows the simple joy of an unexpected comparison.
             </p>
+            <p>Sideways does not try to review cars. It can write about any thought you bring.</p>
             <p>
               Sideways does not ask for your name. It does not keep an account. When you publish a
               line to the wall, the wall shows the line and your original thought. It does not show

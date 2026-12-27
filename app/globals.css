@@ -3086,3 +3086,23 @@ a {
     font-size: 19px;
   }
 }
+
+
+.prose-quote {
+  margin: 4px 0 16px;
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid var(--accent);
+  color: var(--ink-soft);
+  font-family: var(--serif);
+  font-size: clamp(20px, 2.1vw, 26px);
+  font-style: italic;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.prose-quote p {
+  max-width: 640px;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
