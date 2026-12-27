@@ -45,10 +45,6 @@ export function SiteFooter() {
           <span>Share it on GitHub</span>
         </a>
       </p>
-      <p>
-        <span aria-hidden="true">✳</span> Made for the fun of finding a better
-        way to say it.
-      </p>
       <p className="site-footer-links">
         <Link href="/why">why i made this</Link>
         <Link href="/how-it-works">how it works</Link>
