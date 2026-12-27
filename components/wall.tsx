@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LikeButton } from "@/components/like-button";
 import { LENGTH_BY_ID, TONE_BY_ID } from "@/lib/domain/options";
 import { relativeTime } from "@/lib/history";
-import type { WallLine, WallListResponse, WallSort } from "@/lib/wall/types";
+import { WALL_PAGE_SIZE, type WallLine, type WallListResponse, type WallSort } from "@/lib/wall/types";
 
-const PAGE_SIZE = 10;
 const SOURCE_LABEL: Record<string, string> = {
   generated: "fresh ink",
   retrieved: "from the vault",
@@ -27,18 +26,27 @@ function pageWindow(current: number, total: number): Array<number | "gap"> {
   return out;
 }
 
-export function Wall() {
-  const [sort, setSort] = useState<WallSort>("top");
-  const [page, setPage] = useState(0);
-  const [lines, setLines] = useState<WallLine[]>([]);
-  const [total, setTotal] = useState(0);
-  const [available, setAvailable] = useState(true);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+export function Wall({ initialData }: { initialData?: WallListResponse } = {}) {
+  const [sort, setSort] = useState<WallSort>(initialData?.sort ?? "top");
+  const [page, setPage] = useState(
+    initialData && initialData.offset > 0 ? Math.floor(initialData.offset / WALL_PAGE_SIZE) : 0,
+  );
+  const [lines, setLines] = useState<WallLine[]>(initialData?.lines ?? []);
+  const [total, setTotal] = useState(initialData?.total ?? 0);
+  const [available, setAvailable] = useState(initialData?.available ?? true);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    initialData ? "ready" : "loading",
+  );
+  const skipFirstFetch = useRef(Boolean(initialData));
 
   useEffect(() => {
+    if (skipFirstFetch.current) {
+      skipFirstFetch.current = false;
+      return;
+    }
     const controller = new AbortController();
     let active = true;
-    fetch(`/api/lines?sort=${sort}&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`, {
+    fetch(`/api/lines?sort=${sort}&limit=${WALL_PAGE_SIZE}&offset=${page * WALL_PAGE_SIZE}`, {
       cache: "no-store",
       signal: controller.signal,
     })
@@ -63,7 +71,7 @@ export function Wall() {
     };
   }, [sort, page]);
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / WALL_PAGE_SIZE));
 
   function changeSort(nextSort: WallSort) {
     if (nextSort === sort) return;
@@ -166,7 +174,7 @@ export function Wall() {
               </li>
             ))}
           </ul>
-          {total > PAGE_SIZE ? (
+          {total > WALL_PAGE_SIZE ? (
             <nav className="wall-pagination" aria-label="Wall pages">
               <button
                 type="button"

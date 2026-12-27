@@ -1,22 +1,72 @@
 import type { Metadata, Viewport } from "next";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_SOCIAL_DESCRIPTION,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sideways — say it sideways",
-  description:
-    "For when a plain sentence isn't cutting it... say it sideways. Get unexpected comparisons worth repeating.",
-  applicationName: "Sideways",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: "/" },
   icons: {
-    icon: [{ url: "/branding/sideways/icon.svg", type: "image/svg+xml" }],
+    icon: [
+      { url: "/branding/sideways/icon.svg", type: "image/svg+xml" },
+      { url: "/branding/sideways/apple-icon.png", type: "image/png", sizes: "180x180" },
+    ],
     shortcut: "/branding/sideways/icon.svg",
+    apple: [{ url: "/branding/sideways/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "Sideways — say it sideways",
-    description:
-      "A fun little experiment in making ordinary things sound extraordinary. Or ridiculous.",
+    title: SITE_TITLE,
+    description: SITE_SOCIAL_DESCRIPTION,
     type: "website",
+    url: "/",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    images: [{ url: SITE_OG_IMAGE, width: 1200, height: 630, alt: SITE_TITLE }],
   },
-  robots: { index: true, follow: true },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_SOCIAL_DESCRIPTION,
+    images: [SITE_OG_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
+};
+
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      inLanguage: "en",
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${SITE_URL}/#app`,
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      applicationCategory: "WritingApplication",
+      operatingSystem: "Web",
+      description: SITE_DESCRIPTION,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+  ],
 };
 
 export const viewport: Viewport = {
@@ -28,7 +78,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
+      </body>
     </html>
   );
 }

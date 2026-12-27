@@ -1,3 +1,5 @@
+export const WALL_PAGE_SIZE = 10;
+
 export type WallSort = "top" | "new";
 
 export interface PublishInput {
