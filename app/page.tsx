@@ -13,6 +13,14 @@ export default function Home() {
             Say it <em>sideways.</em>
           </h1>
           <p className="intro-deck">
+            <span className="intro-katana" aria-hidden="true">
+              <svg viewBox="0 0 14 100" fill="currentColor" focusable="false">
+                <path d="M7.2 1C6.6 24 7.2 50 6.5 70H9.6C9 50 8.4 24 7.2 1Z" />
+                <rect x="1" y="70" width="12" height="2.2" rx="1.1" />
+                <path d="M6.1 72.2H9.9V93C9.9 95 8.9 95.8 8 95.8C7.1 95.8 6.1 95 6.1 93Z" />
+                <rect x="5.4" y="95" width="5.2" height="3" rx="1.2" />
+              </svg>
+            </span>
             For when a plain sentence isn&apos;t cutting it... say it{" "}
             <em>sideways</em>.
           </p>
