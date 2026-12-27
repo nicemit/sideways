@@ -2383,8 +2383,8 @@ a {
 /* Subtler hero deck, featured wall strip, wall list, and suggestion controls */
 .intro-deck {
   position: relative;
-  max-width: 320px;
-  padding: 2px 0 9px 22px;
+  max-width: 340px;
+  padding: 2px 0 9px 28px;
   border-left: 0;
   color: var(--muted);
   font-family: var(--serif);
@@ -2395,11 +2395,11 @@ a {
 
 .intro-katana {
   position: absolute;
-  top: 1px;
-  bottom: 8px;
-  left: 2px;
+  top: 0;
+  bottom: 6px;
+  left: 0;
   display: block;
-  width: 14px;
+  width: 20px;
   color: var(--accent);
   pointer-events: none;
 }
@@ -2526,14 +2526,14 @@ a {
 @media (max-width: 900px) {
   .intro-deck {
     max-width: 520px;
-    padding-left: 22px;
+    padding-left: 28px;
     font-size: 15.5px;
   }
 }
 
 @media (max-width: 760px) {
   .intro-deck {
-    padding-left: 22px;
+    padding-left: 28px;
     font-size: 15px;
   }
 }

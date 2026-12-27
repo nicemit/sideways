@@ -14,11 +14,11 @@ export default function Home() {
           </h1>
           <p className="intro-deck">
             <span className="intro-katana" aria-hidden="true">
-              <svg viewBox="0 0 14 100" fill="currentColor" focusable="false">
-                <path d="M7.2 1C6.6 24 7.2 50 6.5 70H9.6C9 50 8.4 24 7.2 1Z" />
-                <rect x="1" y="70" width="12" height="2.2" rx="1.1" />
-                <path d="M6.1 72.2H9.9V93C9.9 95 8.9 95.8 8 95.8C7.1 95.8 6.1 95 6.1 93Z" />
-                <rect x="5.4" y="95" width="5.2" height="3" rx="1.2" />
+              <svg viewBox="0 0 20 100" fill="currentColor" focusable="false">
+                <path d="M9.3 69C9.5 47 9.9 24 5.8 1.5L7.2 6.2C11.8 20 12.9 45 12.3 69Z" />
+                <rect x="3.4" y="69" width="14.2" height="2.3" rx="1.5" />
+                <path d="M9.3 71.8H12.4V92.5C12.4 95 11.5 96.2 10.8 96.2C10.1 96.2 9.2 95 9.2 92.5Z" />
+                <rect x="8.8" y="95.2" width="4" height="3.2" rx="1.4" />
               </svg>
             </span>
             For when a plain sentence isn&apos;t cutting it... say it{" "}
