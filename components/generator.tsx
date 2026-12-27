@@ -368,6 +368,11 @@ export function Generator() {
             </button>
           </div>
 
+          <p className="prompt-privacy">
+            A successful run shares its top line and your thought anonymously on{" "}
+            <Link href="/wall">the wall</Link>. Please leave out names and private details.
+          </p>
+
           <details className="more-options">
             <summary>
               More options <span>setting &amp; effect</span>

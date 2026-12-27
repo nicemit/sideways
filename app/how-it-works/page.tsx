@@ -147,7 +147,8 @@ export default function HowItWorksPage() {
             <p>
               A successful run sends its top line to the public wall. The wall keeps one line for
               each original thought. It shows the line, the original thought, the tone, and the
-              length. It does not store your name or account.
+              length. It does not store your name or account. Do not put names, email addresses, or
+              other private details in a thought you send to the wall.
             </p>
             <p>
               The wall stores lines in a private Vercel Blob store. When you add a PostgreSQL

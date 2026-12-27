@@ -2,7 +2,7 @@
 
 ## Anonymous public wall
 
-- **Public page at `/wall`:** successful generations publish their **top comparison line** and the original thought, tone, context, effect, and length. No user identity is stored.
+- **Public page at `/wall`:** successful generations publish their **top comparison line** and the original thought, tone, context, effect, and length. No user identity is stored. The homepage reminds users that the wall is public and that names and private details should be left out of a thought.
 - **One line per thought:** only the top comparison is published, and the wall keeps one line for each original thought. If the same thought or exact line already exists, nothing new is inserted. Existing duplicates are collapsed on read (and in the Blob snapshot), keeping the most-liked line for each thought.
 - **Sorting and pagination:** sort by **Most liked** or **Newest**, with numbered pagination at **10 lines per page**. The first page is server-rendered; other pages and sort changes fetch only that page from `/api/lines`.
 - **Likes:** heart like button stored on the line counter. Repeat likes are prevented per browser in `localStorage`; unlike history is not stored.

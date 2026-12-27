@@ -117,9 +117,9 @@ export default function WhyPage() {
             </p>
             <p>Sideways does not try to review cars. It can write about any thought you bring.</p>
             <p>
-              Sideways does not ask for your name. It does not keep an account. When you publish a
-              line to the wall, the wall shows the line and your original thought. It does not show
-              who sent it.
+              Sideways does not ask for your name. It does not keep an account. A successful run
+              publishes the top line and your original thought to the public wall. It does not show
+              who sent it. Please leave names and private details out of your thought.
             </p>
           </Reveal>
 

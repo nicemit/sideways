@@ -3760,3 +3760,24 @@ a {
 .waiting-note a:focus-visible {
   color: var(--ink);
 }
+
+
+.prompt-privacy {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.prompt-privacy a {
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+  transition: color 150ms ease;
+}
+
+.prompt-privacy a:hover,
+.prompt-privacy a:focus-visible {
+  color: var(--ink);
+}
