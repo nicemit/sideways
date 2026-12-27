@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { GitHubIcon } from "@/components/github-icon";
-
-export const GITHUB_URL = "https://github.com/nicemit/sideways";
+import { GITHUB_URL } from "@/lib/site";
 
 export function SiteHeader({ current = "home" }: { current?: "home" | "page" }) {
   return (

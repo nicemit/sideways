@@ -2,6 +2,8 @@
 
 import type { InspirationItem } from "@/lib/inspiration";
 import { Eye, EyeOff, Shuffle } from "lucide-react";
+import { GitHubIcon } from "@/components/github-icon";
+import { GITHUB_ISSUES_URL } from "@/lib/site";
 import { setSuggestionsHidden, suggestionsHidden } from "@/lib/wall/client";
 import {
   useCallback,
@@ -221,6 +223,14 @@ export function Inspiration({
           ))}
         </ul>
       ) : null}
+
+      <p className="inspiration-note">
+        <span>Have a better thought, a fix, or an opinion?</span>
+        <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer">
+          <GitHubIcon size={11} />
+          <span>Share it on GitHub</span>
+        </a>
+      </p>
     </section>
   );
 }

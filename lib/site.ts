@@ -6,3 +6,5 @@ export const SITE_DESCRIPTION =
 export const SITE_SOCIAL_DESCRIPTION =
   "A fun little experiment in making ordinary things sound extraordinary. Or ridiculous.";
 export const SITE_OG_IMAGE = "/og.png";
+export const GITHUB_URL = "https://github.com/nicemit/sideways";
+export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;

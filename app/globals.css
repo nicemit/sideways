@@ -3106,3 +3106,34 @@ a {
   font-size: inherit;
   line-height: inherit;
 }
+
+
+.inspiration-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-top: 10px;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+}
+
+.inspiration-note a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.inspiration-note a:hover,
+.inspiration-note a:focus-visible {
+  border-color: var(--accent);
+  color: var(--ink);
+}
