@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HowAgent } from "@/components/how-agent";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { SITE_OG_IMAGE, SITE_SOCIAL_DESCRIPTION } from "@/lib/site";
@@ -80,19 +81,7 @@ export default function HowItWorksPage() {
               Sideways uses a small agent. The agent plans each step, calls tools, and checks its
               own candidates before it answers.
             </p>
-            <div className="how-flow" aria-hidden="true">
-              <div className="how-flow-line">
-                <span className="how-flow-orb" />
-                <span className="how-flow-stop" />
-                <span className="how-flow-stop" />
-                <span className="how-flow-stop" />
-              </div>
-              <div className="how-flow-labels">
-                <span>Your thought</span>
-                <span>Agent tools</span>
-                <span>Sideways lines</span>
-              </div>
-            </div>
+            <HowAgent />
           </header>
 
           <Reveal className="prose-section">

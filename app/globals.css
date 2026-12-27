@@ -3367,65 +3367,23 @@ a {
 }
 
 
-/* How-it-works: simple flow animation for the hero */
-.how-flow {
-  width: min(100%, 460px);
+/* How-it-works: specific agent loop visual */
+.how-agent {
+  width: min(100%, 660px);
   margin-top: 26px;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(251, 248, 240, 0.8), rgba(233, 226, 209, 0.4));
 }
 
-.how-flow-line {
-  position: relative;
+.how-agent-head {
   display: flex;
-  height: 14px;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-}
-
-.how-flow-line::before {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  left: 0;
-  height: 1.5px;
-  border-radius: 999px;
-  background: var(--line-strong);
-  content: "";
-  transform: translateY(-50%);
-}
-
-.how-flow-stop {
-  position: relative;
-  z-index: 1;
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid var(--ink-soft);
-  border-radius: 50%;
-  background: var(--paper);
-}
-
-.how-flow-stop:last-child {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.how-flow-orb {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  z-index: 2;
-  width: 11px;
-  height: 11px;
-  margin-top: -5.5px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 5px rgba(244, 91, 56, 0.14);
-  animation: how-flow-move 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.how-flow-labels {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 10px;
+  gap: 8px 16px;
+  margin-bottom: 18px;
   color: var(--muted);
   font-family: var(--mono);
   font-size: 11.5px;
@@ -3433,47 +3391,181 @@ a {
   text-transform: uppercase;
 }
 
-.how-flow-labels span:nth-child(1) {
-  text-align: left;
+.how-agent-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
 }
 
-.how-flow-labels span:nth-child(2) {
+.how-agent-loop-icon {
+  color: var(--accent);
+  animation: how-agent-spin 14s linear infinite;
+}
+
+@keyframes how-agent-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.how-agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-soft);
+}
+
+.how-agent-status-label {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.how-agent-status code {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper-light);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.how-agent-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: start;
+}
+
+.how-agent-rail {
+  position: absolute;
+  top: 6px;
+  right: calc(50% / 7);
+  left: calc(50% / 7);
+  height: 2px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.how-agent-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 520ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.how-agent-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
   text-align: center;
+  transition: color 260ms ease;
 }
 
-.how-flow-labels span:nth-child(3) {
-  text-align: right;
+.how-agent-dot {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--line-strong);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  transition: background 260ms ease, box-shadow 260ms ease, transform 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-@keyframes how-flow-move {
-  0% {
-    left: 0;
-    opacity: 0;
+.how-agent-step.is-past {
+  color: var(--ink-soft);
+}
+
+.how-agent-step.is-past .how-agent-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.how-agent-step.is-active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.how-agent-step.is-active .how-agent-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px rgba(244, 91, 56, 0.14);
+  transform: scale(1.1);
+}
+
+.how-agent-detail {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.how-agent-detail-kicker {
+  color: var(--accent-deep);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.how-agent-detail-text {
+  color: var(--ink-soft);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.how-agent-caption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .how-agent {
+    padding: 14px 12px 12px;
   }
-  10% {
-    opacity: 1;
+
+  .how-agent-track {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
-  45% {
-    left: calc(50% - 5.5px);
-    opacity: 1;
+
+  .how-agent-step {
+    font-size: 10px;
+    letter-spacing: 0;
   }
-  55% {
-    left: calc(50% - 5.5px);
-    opacity: 1;
+
+  .how-agent-status code {
+    font-size: 10px;
   }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    left: calc(100% - 11px);
-    opacity: 0;
+
+  .how-agent-detail {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .how-flow-orb {
-    left: calc(50% - 5.5px);
+  .how-agent-loop-icon,
+  .how-agent-fill,
+  .how-agent-dot,
+  .how-agent-step {
     animation: none;
-    opacity: 1;
+    transition: none;
   }
 }
