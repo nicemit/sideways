@@ -1,5 +1,6 @@
 import { FeaturedLine } from "@/components/featured-line";
 import { Generator } from "@/components/generator";
+import { HumanIdea } from "@/components/human-idea";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 
 export default function Home() {
@@ -97,6 +98,8 @@ export default function Home() {
             </div>
           </section>
         </div>
+
+        <HumanIdea />
       </main>
 
       <SiteFooter />
