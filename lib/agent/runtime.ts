@@ -762,7 +762,7 @@ async function finalizeResult(input: {
   providerFailure: unknown;
 }): Promise<Finalized> {
   const { state, budget, runSignal, options, log, warnings } = input;
-  const maxResults = options.limits.maxResults;
+  const maxResults = Math.min(1, options.limits.maxResults);
   const pool = candidatePool(state).slice(0, 24);
   let output: FinalizationOutput | null = null;
   let usedModel = false;

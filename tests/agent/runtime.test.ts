@@ -85,7 +85,7 @@ describe("agent runtime", () => {
           angleIds: [],
         }),
       ]),
-      chatToolCalls([toolCall("evaluate_candidates", { candidateIds: ["cand_1", "cand_2", "cand_3"] })]),
+      chatToolCalls([toolCall("evaluate_candidates", { candidateIds: ["cand_1"] })]),
       chatStop("Enough material."),
     ];
 
@@ -100,9 +100,9 @@ describe("agent runtime", () => {
     });
 
     expect(result.status).toBe("ok");
-    expect(result.comparisons).toHaveLength(3);
+    expect(result.comparisons).toHaveLength(1);
     expect(result.comparisons[0]!.scores?.overall).toBe(9);
-    expect(result.comparisons[0]!.weightedScore).toBeGreaterThan(result.comparisons[1]!.weightedScore!);
+    expect(result.comparisons[0]!.weightedScore).toBeGreaterThan(0);
     expect(result.comparisons.every((comparison) => comparison.source === "generated")).toBe(true);
     expect(result.meta.iterations).toBe(6);
     expect(result.meta.toolCalls).toBe(5);
@@ -148,7 +148,7 @@ describe("agent runtime", () => {
     provider.jsonFor("comparison_candidates", () =>
       candidatesFixture([
         { text: "He's a parking meter for praise: exact change required, never enough." },
-        { text: "He's a fax machine in a cloud office: diligent, obsolete, and ignored." },
+        { text: "He's a fax machine in a cloud office, diligent and ignored." },
         { text: "He works like a lighthouse in a town that stopped looking at the sea." },
       ]),
     );
@@ -156,9 +156,9 @@ describe("agent runtime", () => {
     provider.chatQueue = [
       chatToolCalls([
         toolCall("generate_candidates", { count: 3, focus: "office machinery" }),
-        toolCall("evaluate_candidates", { candidateIds: ["cand_1", "cand_2", "cand_3"] }),
+        toolCall("evaluate_candidates", { candidateIds: ["cand_1"] }),
       ]),
-      chatToolCalls([toolCall("evaluate_candidates", { candidateIds: ["cand_1", "cand_2", "cand_3"] })]),
+      chatToolCalls([toolCall("evaluate_candidates", { candidateIds: ["cand_1"] })]),
       chatStop("Done."),
     ];
 
@@ -176,7 +176,7 @@ describe("agent runtime", () => {
     expect(result.meta.toolCalls).toBe(2);
     expect(result.meta.iterations).toBe(3);
     expect(result.meta.modelCalls).toBe(6);
-    expect(result.comparisons).toHaveLength(3);
+    expect(result.comparisons).toHaveLength(1);
     expect(result.ledger.turns[0]!.deferredForObservation).toBe(1);
     expect(result.ledger.toolCalls.filter((entry) => entry.outcome === "deferred")).toHaveLength(1);
     expect(result.ledger.toolCalls.filter((entry) => entry.tool === "evaluate_candidates")).toHaveLength(2);
@@ -259,7 +259,7 @@ describe("agent runtime", () => {
     expect(nudge).toBeDefined();
     expect(
       result.ledger.toolCalls.some(
-        (entry) => entry.rejections?.leaked_commentary === 1 && entry.outcome === "error",
+        (entry) => entry.rejections?.leaked_commentary === 3 && entry.outcome === "error",
       ),
     ).toBe(true);
     expect(JSON.stringify(result.ledger)).not.toContain("42 words");
@@ -270,7 +270,7 @@ describe("agent runtime", () => {
     const provider = providerWithFinalizer();
     provider.jsonFor("comparison_candidates", () =>
       candidatesFixture([
-        { text: "He's a fax machine in a cloud office: diligent, obsolete, and ignored." },
+        { text: "He's a fax machine in a cloud office, diligent and ignored." },
         { text: "He's a treadmill desk with a corner office: expensive and stationary." },
       ]),
     );
@@ -396,14 +396,14 @@ describe("agent runtime", () => {
     provider.jsonFor("comparison_candidates", () =>
       candidatesFixture([
         { text: "He's a parking meter for praise: exact change required, never enough." },
-        { text: "He's a fax machine in a cloud office: diligent, obsolete, and ignored." },
+        { text: "He's a fax machine in a cloud office, diligent and ignored." },
         { text: "He works like a lighthouse in a town that stopped looking at the sea." },
       ]),
     );
     provider.jsonFor("candidate_evaluations", (request) => evaluationsFromPrompt(request));
     provider.chatQueue = [
       chatToolCalls([toolCall("generate_candidates", { count: 3, focus: "office machinery" })]),
-      chatToolCalls([toolCall("evaluate_candidates", { candidateIds: ["cand_1", "cand_2", "cand_3"] })]),
+      chatToolCalls([toolCall("evaluate_candidates", { candidateIds: ["cand_1"] })]),
     ];
 
     const result = await runAgent({
@@ -455,7 +455,7 @@ describe("agent runtime", () => {
   it("refuses to return unevaluated generated candidates when no eligible fallback exists", async () => {
     const provider = providerWithFinalizer();
     provider.jsonFor("comparison_candidates", () =>
-      candidatesFixture([{ text: "He's a fax machine in a cloud office: diligent, obsolete, and ignored." }]),
+      candidatesFixture([{ text: "He's a fax machine in a cloud office, diligent and ignored." }]),
     );
     provider.chatQueue = [
       chatToolCalls([toolCall("generate_candidates", { count: 3, focus: "office equipment" })]),
@@ -478,7 +478,7 @@ describe("agent runtime", () => {
     const provider = new FakeModelProvider();
     provider.jsonFor("comparison_candidates", () =>
       candidatesFixture([
-        { text: "He's a fax machine in a cloud office: diligent, obsolete, and ignored." },
+        { text: "He's a fax machine in a cloud office, diligent and ignored." },
         { text: "He's the office lighthouse: visible from every meeting, useful in none." },
         { text: "He's a treadmill desk with a corner office: expensive and stationary." },
       ]),
@@ -487,7 +487,7 @@ describe("agent runtime", () => {
     provider.jsonFor("final_comparison_set", () => new SidewaysError("PROVIDER_ERROR", "provider exploded"));
     provider.chatQueue = [
       chatToolCalls([toolCall("generate_candidates", { count: 3, focus: "office equipment" })]),
-      chatToolCalls([toolCall("evaluate_candidates", { candidateIds: ["cand_1", "cand_2", "cand_3"] })]),
+      chatToolCalls([toolCall("evaluate_candidates", { candidateIds: ["cand_1"] })]),
       new SidewaysError("PROVIDER_ERROR", "provider exploded"),
     ];
 
@@ -500,7 +500,7 @@ describe("agent runtime", () => {
     });
 
     expect(result.status).toBe("partial");
-    expect(result.comparisons).toHaveLength(3);
+    expect(result.comparisons).toHaveLength(1);
     expect(result.meta.warnings.join(" ")).toContain("final editing pass");
     expect(result.meta.stopReason).toBe("provider_failure");
     expect(result.meta.finalization).toBe("fallback");

@@ -12,7 +12,11 @@ import {
   TONE_BY_ID,
 } from "@/lib/domain/options";
 import type { RetrievedExpression } from "@/lib/retrieval/types";
-import { BANNED_PROPS, LINE_WORD_LIMIT, formatStyleSheet } from "@/lib/agent/style";
+import {
+  DRAFT_AND_PICK_SYSTEM_PROMPT,
+  LINE_STYLE_GUARDRAILS,
+} from "@/lib/agent/line-prompt";
+import { BANNED_PROPS, LINE_WORD_LIMIT } from "@/lib/agent/style";
 import { truncate } from "@/lib/text";
 import type { ModelMessage } from "@/lib/model/types";
 
@@ -38,13 +42,13 @@ HOW TO WORK
 - Use analyze_intent when the brief has subtext, mixed emotions, or a target the comparison needs to hit precisely. It is cheap and usually useful.
 - Use search_expressions when the expression library might provide a useful phrase, structure, or jumping-off point. Search with short, concrete queries, not the user's full paragraph. ONE good search is usually enough; never make more than two. If the library is empty, continue without it. Do not treat retrieved lines as automatically good.
 - Use explore_angles when generation needs fresher conceptual territory. Ask for domains that are not obvious for this subject. Once is enough.
-- Use generate_candidates to create original lines. Give a specific focus. Generate one strong batch first; do not generate a second batch until the first has been evaluated. Ask for range, not volume.
-- Use evaluate_candidates on the strongest pool before finishing. This is the editorial gate: if any generated, adapted, or refined candidates exist, you must evaluate them before stopping. Retrieved library lines may be selected without evaluation. Judge relevance, originality, humor, tone fit, and naturalness. Evaluations also receive deterministic repetition checks. Evaluate at most six candidates per call, prioritizing the strongest generated lines and the best library references.
-- After a successful evaluation, if at least three candidates are marked "keep", STOP immediately. The finalizer will choose the shortlist. Do not refine or generate more just because budget remains.
-- Use refine_candidates only when a good idea has a fixable weakness AND you do not already have three keepers. Sharpen the observation or change the vehicle; do not just add adjectives. Evaluate refined lines once before selecting them.
-- If a candidate pool already contains strong, evaluated options, stop. More tools are not automatically better.
-- A common efficient run is: analyze_intent → one search (optional) → explore_angles (optional) → generate_candidates → evaluate_candidates → refine (optional) → stop. Adapt it when the brief demands something different. The goal is one line someone will quote, not a tidy report.
-- Ask for clarification only through analyze_intent when the brief genuinely cannot be interpreted. The UI already supplies tone, context, and effect, so this should be rare. If clarification is needed, stop after making that clear.
+- Use generate_candidates for the draft-and-pick line step. In one call it writes three rough candidates (a household/office/street object, a minor mechanical annoyance, and a blunt observation with no metaphor), rejects the symmetrical or clever ones, and keeps only the single oddest, most believable winner. Give it a specific focus; do not keep generating batches just because budget remains.
+- Use evaluate_candidates on the generated winner before finishing. This is the editorial gate: if any generated, adapted, or refined candidate exists, you must evaluate it before stopping. Retrieved library lines may be selected without evaluation. Judge relevance, originality, humor, tone fit, and naturalness. Evaluations also receive deterministic repetition checks.
+- After a successful evaluation of the winner, STOP immediately. The finalizer will pick the single strongest line. Do not generate or refine more just because budget remains.
+- Use refine_candidates only when the winner has a fixable weakness. Sharpen the observation or change the detail; do not add adjectives or polish it into symmetry. Evaluate the refined line once before stopping.
+- If the candidate pool already contains a strong, evaluated winner, stop. More tools are not automatically better.
+- A common efficient run is: analyze_intent (optional) → search (optional) → generate_candidates → evaluate_candidates → stop. Adapt it when the brief demands something different. The goal is one human-sounding line someone will quote, not a tidy report.
+- Ask for clarification only through analyze_intent when the brief genuinely cannot be interpreted. The API supplies sensible house defaults, so this should be rare. If clarification is needed, stop after making that clear.
 
 HARD RULES
 - Never invent candidates, IDs, tool results, or evaluations. Candidate IDs exist only after a tool returns them.
@@ -53,7 +57,7 @@ HARD RULES
 - Keep generated candidates distinct from one another and from the avoid list.
 - If a tool reports leaked commentary, regenerate with only the finished comparison in text; never put evaluation notes, scores, word counts, or approval in a line.
 - Work within the budget. If a tool reports a limit or failure, adapt or stop rather than retrying blindly.
-- House style: dry British motoring pamphlet. Every candidate line is at most ${LINE_WORD_LIMIT} words, uses one of the four permitted formats, avoids the banned props and buzzwords (${BANNED_PROPS.join(", ")}), and never uses the "like a ... trying to ..." template.
+- House style: observant, slightly petty human in a dry British workshop-sheet voice. Every line is under ${LINE_WORD_LIMIT} words, avoids the banned props and buzzwords (${BANNED_PROPS.join(", ")}), never uses the "like a ... trying to ..." template, and forbids colon-plus-one-word punchlines, neat rule-of-three lists, and "All X, no Y" slogans.
 - ${SAFETY_RULES}
 
 Stop by returning a short assistant message with no tool calls when you have enough evaluated material, usable retrieved lines, or clarification is genuinely required. Extra tool calls in one response are deferred, so request the next action only after reading the prior result.`;
@@ -171,52 +175,14 @@ export function buildGenerationMessages(input: {
   existingCandidates: Candidate[];
 }): ModelMessage[] {
   const length = LENGTH_BY_ID[input.request.length];
-  const system = `You are a mischievous comparison writer with the timing of a good TV presenter and the precision of a line editor. Write original lines that are specific, surprising, and immediately repeatable. The line itself is the product.
-
-${CREATIVE_NORTH_STAR}
-
-${formatStyleSheet(input.request.variation)}
-
-The target:
-- A line someone repeats at dinner, not a correct simile.
-- One concrete, unexpected vehicle doing real work. A precise physical detail beats three adjectives.
-- A clean turn: start ordinary, then land somewhere absurd but inevitable. The funniest or most revealing word often belongs near the end.
-- Read it aloud. If it needs a setup or an explanation, it is not finished.
-
-Output contract:
-- The 'text' field contains only the finished line, capped at ${LINE_WORD_LIMIT} words, ending at its natural final punctuation.
-- Zero preamble, hashtags, emojis, or exclamation marks in 'text'.
-- Never include self-evaluation, quality labels, scores, word counts, approval, critiques, or editorial notes in 'text'. For example, never append "Good. Distinct. Short. Funny." or "42 words." or "maybe niche" to a line.
-- Any note about the line belongs only in 'explanation'; evaluator reasoning belongs in the evaluation tool, never in 'text'.
-
-Each candidate must:
-- Follow one of the four permitted formats above, rotated in order across the batch. No setup paragraph, no quotation marks, no labels, no "here's one", no explanation inside the line.
-- Prefer a tight comparative figure over a mini-story. A scenario can work, but the comparison must still be the engine; do not invent backstory the brief never implied.
-- Map one clear idea to one concrete, specific vehicle. The vehicle should be surprising but fitting; a reader should feel the click.
-- Sound natural when spoken aloud. Avoid mixed metaphors, stacked clauses, puns that need explaining, and thesaurus fog.
-- Length preference: ${length.label} (${length.description}). ${length.guide} This is a secondary style guide: every line must still be at most ${LINE_WORD_LIMIT} words. Never pad to reach a range.
-- Reflect the selected tone, context, and intended effect. Humor must have a real point; dark or savage material must never punch down.
-- Avoid clichés, greeting-card wisdom, generic abstractions (soul, journey, storm, chessboard unless genuinely fresh), and near-duplicates of any candidate already produced.
-- Avoid these previous results completely, including the same vehicle or joke mechanism: {{AVOID}}.
-
-Failure modes to reject before returning:
-- The first obvious comparison (boss = dictator, car = rocket, Monday = storm).
-- A clever noun with no real connection to the subject.
-- A line that explains its own joke.
-- Five variations of the same "He's the [noun] that [verb]" skeleton.
-- Anything that sounds like an ad agency wrote it.
-
-Diversity rule: across candidates, rotate through the four permitted formats in order, vary the domain of the vehicle and the opening shape, and never let two candidates share the same sentence skeleton. Vary the rhythm; not every line needs to be a miniature story.
+  const system = `${DRAFT_AND_PICK_SYSTEM_PROMPT}
 
 Provenance:
 - "generated" means original writing.
 - "adapted" means a substantial, genuinely transformed reworking of a library reference. If adapted, sourceExpressionId must be the exact id of the reference you used.
 - Never present a library line verbatim as a new candidate. Never invent a sourceExpressionId.
-- Do not use a reference just to flatter it; use it only if it unlocks a better line.
 
-Also return a one-sentence explanation for each candidate: what the comparison is doing and why it fits this brief. Explanations are for the UI, not part of the line. Keep them plain, not academic.
-
-${SAFETY_RULES}`.replace("{{AVOID}}", input.request.avoid.length > 0 ? input.request.avoid.join(" | ") : "none");
+${SAFETY_RULES}`;
 
   const angleText =
     input.angles.length > 0
@@ -226,13 +192,13 @@ ${SAFETY_RULES}`.replace("{{AVOID}}", input.request.avoid.length > 0 ? input.req
               `- id=${angle.id} | ${angle.domain}: ${angle.vehicle}. ${angle.rationale} Direction: ${angle.exampleSetup}`,
           )
           .join("\n")
-      : "No specific angles selected. Invent your own diverse domains.";
+      : "No specific angles selected. Invent your own everyday physical details.";
 
   const user = `BRIEF: ${input.request.idea}
-Tone: ${TONE_BY_ID[input.request.tone].label} (${TONE_BY_ID[input.request.tone].guide})
+Tone preference: ${TONE_BY_ID[input.request.tone].label} (${TONE_BY_ID[input.request.tone].guide})
 Context: ${CONTEXT_BY_ID[input.request.context].label} (${CONTEXT_BY_ID[input.request.context].guide})
 Intended effect: ${EFFECT_BY_ID[input.request.effect].label} (${EFFECT_BY_ID[input.request.effect].guide})
-Length preference: ${length.label} (${length.description}) — ${length.guide} Hard cap: ${LINE_WORD_LIMIT} words.
+Length preference: ${length.label} (${length.description}) — ${length.guide} Hard cap: under ${LINE_WORD_LIMIT} words.
 ${input.intent ? `\nINTENT\nSummary: ${input.intent.summary}\nLiteral meaning: ${input.intent.literalMeaning}\nEmotional core: ${input.intent.emotionalCore}\nTone guidance: ${input.intent.toneGuidance}\nAvoid clichés: ${input.intent.avoidCliches.join(", ") || "none specified"}\n` : ""}
 AGENT FOCUS: ${input.focus}
 
@@ -245,7 +211,9 @@ ${formatReferences(input.references)}
 CANDIDATES ALREADY WRITTEN (do not repeat or lightly reword):
 ${input.existingCandidates.length > 0 ? input.existingCandidates.map((candidate) => `- ${candidate.text}`).join("\n") : "None yet."}
 
-Write exactly ${input.count} candidates. Return the strongest first, but make them genuinely distinct. Put only the finished line in each 'text' field; no commentary after the final punctuation.`;
+PREVIOUS RESULTS TO AVOID: ${input.request.avoid.length > 0 ? input.request.avoid.join(" | ") : "none"}
+
+Write exactly three rough candidates in order: slot "household" (cheap household, office, or street object), slot "mechanical" (minor mechanical or repair annoyance), slot "blunt" (blunt, slightly lopsided observation with no metaphor). Reject any candidate that sounds symmetrical, slogan-shaped, or clever-for-its-own-sake. Return only the single oddest, most believable line as the winner via winnerIndex. Put nothing but the finished line in each text field.`;
 
   return [
     { role: "system", content: system },
@@ -267,7 +235,7 @@ Scoring (0–10, integers):
 - humor: wit, surprise, escalation, and timing when the tone/effect calls for humor; reward deadpan delight rather than forced jokes otherwise.
 - toneFit: exact register, context, and social safety of the selected tone.
 - naturalness: human rhythm, grammar, and speakability. Penalize tangled syntax, try-hard phrasing, and mixed metaphors.
-- format: the line must actually function as a comparison, not a plain observation or a mini-story that replaces the comparison with invented detail. Penalize that in relevance and originality.
+- format: the line must land as a comparison or a blunt, specific observation. Do not require a metaphor when a plain observation is sharper; penalize vague generic statements and mini-stories that invent detail.
 - overall: holistic quality, not a blind average.
 
 Anchors:
@@ -285,7 +253,7 @@ Also return a short rationale and, for refine, a concrete revisionHint. Check fo
 
 Do not rewrite the candidates here. Stay within the supplied IDs.
 
-House style gate: a line that contains a banned prop or buzzword (${BANNED_PROPS.join(", ")}), uses the "like a ... trying to ..." template, exceeds ${LINE_WORD_LIMIT} words, uses hashtags, emojis, or exclamation marks, or opens with preamble cannot receive "keep". Mark it "reject" or "refine" as appropriate.
+House style gate: a line that contains a banned prop or buzzword (${BANNED_PROPS.join(", ")}), uses the "like a ... trying to ..." template, uses a colon-plus-one-word punchline, a neat rule-of-three list, or an "All X, no Y" slogan, exceeds ${LINE_WORD_LIMIT} words, uses hashtags, emojis, or exclamation marks, or opens with preamble cannot receive "keep". Mark it "reject" or "refine" as appropriate.
 
 Length is a style target, not a separate score: ${length.label} (${length.description}). The ${LINE_WORD_LIMIT}-word cap is a hard rule; do not reward padding.
 ${SAFETY_RULES}`;
@@ -324,7 +292,7 @@ export function buildRefinementMessages(input: {
   const length = LENGTH_BY_ID[input.request.length];
   const system = `You are a line editor. Improve the supplied comparisons without sanding off what makes them interesting.
 
-${formatStyleSheet(input.request.variation)}
+${LINE_STYLE_GUARDRAILS}
 
 Rules:
 - The 'text' field contains only the improved line, at most ${LINE_WORD_LIMIT} words, ending at its natural final punctuation. Zero preamble, hashtags, emojis, or exclamation marks. Put editing notes in 'changeNote', never in 'text'. Do not append scores, word counts, quality labels, self-evaluation, or editor commentary.
@@ -368,7 +336,11 @@ export function buildFinalizerMessages(input: {
   maxResults: number;
 }): ModelMessage[] {
   const length = LENGTH_BY_ID[input.request.length];
-  const system = `You are the final editor: the friend with the best taste, not a brand strategist. From the supplied candidate pool, choose the strongest ${Math.min(3, input.maxResults)}–${input.maxResults} lines for this exact brief. You may not invent candidates or IDs.
+  const targetDescription =
+    input.maxResults === 1
+      ? "the single strongest line"
+      : `the strongest ${Math.min(3, input.maxResults)}–${input.maxResults} lines`;
+  const system = `You are the final editor: the friend with the best taste, not a brand strategist. From the supplied candidate pool, choose ${targetDescription} for this exact brief. You may not invent candidates or IDs.
 
 ${CREATIVE_NORTH_STAR}
 
@@ -380,8 +352,8 @@ Selection rules:
 - Prefer lines that fit the requested length: ${length.label} (${length.description}). Natural quality still wins; never choose a weaker line just to hit a word count.
 - Keep the requested tone and context. Honor the social setting.
 - Never choose a line that duplicates the avoid list.
-- Never choose a line that breaks the house style: more than ${LINE_WORD_LIMIT} words, a banned prop or buzzword (${BANNED_PROPS.join(", ")}), the "like a ... trying to ..." template, a hashtag, an emoji, an exclamation mark, or preamble.
-- A shortlist line must work without a setup. Reject mini-stories that depend on invented specifics the brief never implied.
+- Never choose a line that breaks the house style: more than ${LINE_WORD_LIMIT} words, a banned prop or buzzword (${BANNED_PROPS.join(", ")}), the "like a ... trying to ..." template, a colon-plus-one-word punchline, a neat rule-of-three list, an "All X, no Y" slogan, a hashtag, an emoji, an exclamation mark, or preamble.
+- A shortlist line must work without a setup. A blunt observation is fine when it is specific and sharp; reject only vague statements and mini-stories that depend on invented specifics the brief never implied.
 - If fewer than ${input.maxResults} strong lines exist, choose fewer. Do not pad.
 - If the candidate pool is empty and the intent says clarification is genuinely required, return status "clarification" with one precise question. Otherwise return status "ok".
 
@@ -411,7 +383,7 @@ ${input.request.avoid.length > 0 ? `Avoid these previous results: ${input.reques
 CANDIDATE POOL
 ${pool || "No candidates were produced."}
 
-Select ${Math.min(3, input.maxResults)}–${input.maxResults} candidates, or clarify if the pool is empty and clarification is truly needed.`;
+${input.maxResults === 1 ? "Select the single strongest candidate" : `Select ${Math.min(3, input.maxResults)}–${input.maxResults} candidates`}, or clarify if the pool is empty and clarification is truly needed.`;
 
   return [
     { role: "system", content: system },

@@ -151,29 +151,27 @@ describe("agent tools", () => {
     expect(context.state.libraryMatches).toBe(1);
   });
 
-  it("generate_candidates dedupes, enforces provenance, and rejects invalid references", async () => {
+  it("drafts three lines and registers only the single winner", async () => {
     const provider = new FakeModelProvider();
     provider.jsonFor("comparison_candidates", () =>
-      candidatesFixture([
-        {
-          text: "He's the office smoke alarm: loudest when nobody needs saving.",
-          source: "generated",
-        },
-        {
-          text: "He's the office smoke alarm: loudest when nobody needs saving.",
-          source: "generated",
-        },
-        {
-          text: "He's a fax machine in a cloud office: diligent, obsolete, and ignored.",
-          source: "adapted",
-          sourceExpressionId: "missing_expression",
-        },
-        {
-          text: "He's a lighthouse with a lanyard: visible from every floor, useful in none.",
-          source: "adapted",
-          sourceExpressionId: "expr_1",
-        },
-      ]),
+      candidatesFixture(
+        [
+          {
+            text: "He's the office smoke alarm, loudest when nobody needs saving.",
+            source: "generated",
+          },
+          {
+            text: "He's a fax machine in a cloud office, diligent and ignored.",
+            source: "adapted",
+            sourceExpressionId: "expr_1",
+          },
+          {
+            text: "He's a lighthouse with a lanyard, visible from every floor and useful in none.",
+            source: "generated",
+          },
+        ],
+        { winnerIndex: 1 },
+      ),
     );
     const state = makeState();
     state.retrieved.set("expr_1", {
@@ -191,19 +189,20 @@ describe("agent tools", () => {
       context,
     );
     const data = result.data as {
-      candidates: Array<{ id: string; source: string; sourceExpressionId?: string | null }>;
-      rejected: unknown[];
+      candidates: Array<{ id: string; text: string; source: string; sourceExpressionId?: string | null; slot: string }>;
+      draftsConsidered: number;
     };
 
     expect(result.ok).toBe(true);
-    expect(data.candidates).toHaveLength(3);
-    expect(data.rejected).toHaveLength(1);
-    expect(state.candidates.size).toBe(3);
-    expect(state.warnings.join(" ")).toContain("library reference could not be matched");
-    const adapted = data.candidates.find((candidate) => candidate.sourceExpressionId === "expr_1");
-    expect(adapted?.source).toBe("adapted");
-    const invalidReference = data.candidates.find((candidate) => candidate.source === "generated" && candidate.id !== data.candidates[0]!.id);
-    expect(invalidReference).toBeDefined();
+    expect(data.draftsConsidered).toBe(3);
+    expect(data.candidates).toHaveLength(1);
+    expect(data.candidates[0]!.text).toBe("He's a fax machine in a cloud office, diligent and ignored.");
+    expect(data.candidates[0]!.source).toBe("adapted");
+    expect(data.candidates[0]!.sourceExpressionId).toBe("expr_1");
+    expect(data.candidates[0]!.slot).toBe("mechanical");
+    expect(state.candidates.size).toBe(1);
+    expect(provider.jsonCalls[0]!.temperature).toBeGreaterThanOrEqual(0.85);
+    expect(provider.jsonCalls[0]!.temperature).toBeLessThanOrEqual(0.95);
   });
 
   it("cleans trailing evaluator commentary from generated candidates before storing them", async () => {
@@ -317,14 +316,14 @@ describe("agent tools", () => {
       expect(prompt).toContain("cand_1");
       return refinementsFixture([
         {
-          text: "He's a fax machine in a cloud office: diligent, obsolete, and still somehow on the distribution list.",
+          text: "He's a fax machine in a cloud office, diligent and obsolete and still on the distribution list.",
           sourceCandidateId: "cand_1",
           changeNote: "Added a sharper final clause.",
         },
       ]);
     });
     const state = makeState();
-    const source = candidateRecord("cand_1", "He's a fax machine in a cloud office: diligent and ignored.");
+    const source = candidateRecord("cand_1", "He's a fax machine in a cloud office, diligent and ignored.");
     state.candidates.set(source.id, source);
     state.candidateOrder.push(source.id);
     const { context } = buildContext({ state, provider });

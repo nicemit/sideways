@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { RunBudget } from "@/lib/agent/budget";
 import { buildGenerationMessages } from "@/lib/agent/prompts";
+import { FEW_SHOT_EXAMPLES } from "@/lib/agent/line-prompt";
 import {
   BANNED_PROPS,
   LINE_WORD_LIMIT,
   inspectLineStyle,
-  rotateJokeFormats,
 } from "@/lib/agent/style";
 import { generateCandidatesTool } from "@/lib/agent/tools/generate-candidates";
 import type { AgentState, ToolContext } from "@/lib/agent/types";
@@ -39,10 +39,10 @@ function buildContext(state: AgentState, provider: FakeModelProvider): ToolConte
 }
 
 describe("British motoring pamphlet style rules", () => {
-  it("accepts a dry line within the cap and rejects banned props and the like-a-trying template", () => {
-    expect(inspectLineStyle("Rapid in the brochure, stationary in the outside lane. Verdict: optimistic.").ok).toBe(
-      true,
-    );
+  it("accepts a dry human line and rejects banned props and the like-a-trying template", () => {
+    expect(
+      inspectLineStyle("The drawer catches on the same screw every time. You push it harder. It wins.").ok,
+    ).toBe(true);
 
     for (const prop of BANNED_PROPS) {
       expect(inspectLineStyle(`It has the grace of a ${prop}.`).ok).toBe(false);
@@ -51,6 +51,16 @@ describe("British motoring pamphlet style rules", () => {
     const template = inspectLineStyle("He is like a fridge trying to be a radiator.");
     expect(template.ok).toBe(false);
     expect(template.issues.map((issue) => issue.code)).toContain("banned_template");
+  });
+
+  it("flags colon punchlines, rule-of-three lists, and All X no Y slogans", () => {
+    expect(inspectLineStyle("He is a reliable colleague. Verdict: optimistic.").issues.map((issue) => issue.code)).toContain(
+      "colon_punchline",
+    );
+    expect(inspectLineStyle("He brings tea, biscuits, and excuses.").issues.map((issue) => issue.code)).toContain(
+      "rule_of_three",
+    );
+    expect(inspectLineStyle("All engine, no road.").issues.map((issue) => issue.code)).toContain("all_no_slogan");
   });
 
   it("enforces the 26-word cap and formats checks", () => {
@@ -65,31 +75,38 @@ describe("British motoring pamphlet style rules", () => {
     expect(inspectLineStyle("A tidy engine 🔧").issues.map((issue) => issue.code)).toContain("emoji");
   });
 
-  it("rotates formats and puts all four in the server prompt", () => {
-    const orders = new Set(
-      ["a", "b", "c", "d"].map((variation) =>
-        rotateJokeFormats(variation).map((format) => format.id).join(","),
-      ),
+  it("anchors the draft-and-pick server prompt with four valid few-shot pairs", () => {
+    expect(FEW_SHOT_EXAMPLES).toHaveLength(4);
+    for (const example of FEW_SHOT_EXAMPLES) {
+      expect(inspectLineStyle(example.output).ok).toBe(true);
+    }
+    const carExamples = FEW_SHOT_EXAMPLES.filter((example) =>
+      /\b(car|dashboard|glovebox|engine|road)\b/i.test(`${example.input} ${example.output}`),
     );
-    expect(orders.size).toBeGreaterThan(1);
+    expect(carExamples.length).toBeLessThanOrEqual(1);
 
     const messages = buildGenerationMessages({
       request: makeRequest({ variation: "test-run" }),
       intent: null,
       focus: "office equipment",
-      count: 4,
+      count: 3,
       angles: [],
       references: [],
       existingCandidates: [],
     });
     const prompt = messages.map((message) => message.content).join("\n");
-    expect(prompt).toContain("Two-sentence deadpan verdict");
-    expect(prompt).toContain("Mismatched technical spec pair");
-    expect(prompt).toContain("Dry understatement");
-    expect(prompt).toContain("Concrete mechanical comparison");
-    expect(prompt).toContain("Maximum 26 words");
+    expect(prompt).toContain("DRAFT-AND-PICK PROCESS");
+    expect(prompt).toContain("grounded in a cheap household, office, or street object");
+    expect(prompt).toContain("minor mechanical or repair annoyance");
+    expect(prompt).toContain("no metaphor at all");
+    expect(prompt).toContain("FEW-SHOT INPUT -> OUTPUT");
+    expect(prompt).toContain(FEW_SHOT_EXAMPLES[0]!.output);
+    expect(prompt).toContain("No colon-plus-one-word punchlines");
+    expect(prompt).toContain("rule-of-three");
+    expect(prompt).toContain("All X, no Y");
+    expect(prompt).toContain("Uneven rhythm");
+    expect(prompt).toContain("under 26 words");
     expect(prompt).toContain("container ship");
-    expect(prompt).toContain("tapestry");
     expect(prompt).toContain("like a ... trying to ...");
   });
 

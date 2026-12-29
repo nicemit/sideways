@@ -53,6 +53,50 @@ export const generationDraftSchema = z.object({
   candidates: z.array(candidateDraftSchema).min(1).max(8),
 });
 
+export const draftSlotSchema = z.enum(["household", "mechanical", "blunt"]);
+
+export const lineDraftSchema = z.object({
+  slot: draftSlotSchema,
+  text: compactString(1, 600).describe(
+    "One rough drafted line for this slot only. The final winner must be under 26 words, plain text, with no colon-plus-one-word punchline, no rule-of-three list, no 'All X, no Y' slogan, no quotes around the whole line, and no explanation.",
+  ),
+});
+
+export const draftAndPickSchema = z.object({
+  drafts: z
+    .array(lineDraftSchema)
+    .length(3)
+    .describe(
+      "Exactly three drafts in order: 1 household/office/street object, 2 minor mechanical or repair annoyance, 3 blunt slightly lopsided observation with no metaphor.",
+    ),
+  rejected: z
+    .array(
+      z.object({
+        text: compactString(1, 600),
+        reason: compactString(2, 240),
+      }),
+    )
+    .max(3)
+    .default([])
+    .describe("Drafts rejected for sounding symmetrical, slogan-shaped, or clever-for-its-own-sake."),
+  winnerIndex: z
+    .number()
+    .int()
+    .min(0)
+    .max(2)
+    .describe("Index of the single oddest, most believable draft to keep."),
+  kind: z.enum(COMPARISON_KINDS).default("one-liner"),
+  explanation: z
+    .string()
+    .trim()
+    .max(600)
+    .default("")
+    .describe("A separate short explanation for the UI. Never put it inside the winning line."),
+  source: z.enum(["generated", "adapted"]).default("generated"),
+  sourceExpressionId: z.string().trim().max(80).default(""),
+  angle: z.string().trim().max(120).default(""),
+});
+
 export const refinementDraftSchema = z.object({
   refinements: z
     .array(

@@ -1,18 +1,18 @@
 import { MAX_CANDIDATES, registerCandidate } from "@/lib/agent/candidates";
 import { buildGenerationMessages } from "@/lib/agent/prompts";
-import { generateCandidatesArgsSchema, generationDraftSchema, toJsonSchema } from "@/lib/agent/schemas";
+import { draftAndPickSchema, generateCandidatesArgsSchema, toJsonSchema } from "@/lib/agent/schemas";
 import { collectLineStyleIssues, styleRetryMessage } from "@/lib/agent/style";
 import type { AgentTool, CreativeAngle } from "@/lib/agent/types";
 import type { ModelMessage } from "@/lib/model/types";
 import type { RetrievedExpression } from "@/lib/retrieval/types";
 import { z } from "zod";
 
-type GenerationOutput = z.infer<typeof generationDraftSchema>;
+type DraftAndPickOutput = z.infer<typeof draftAndPickSchema>;
 
 export const generateCandidatesTool: AgentTool = {
   name: "generate_candidates",
   description:
-    "Write new comparison candidates using the brief, intent, chosen angles, and optionally specific library references. Returns candidate ids, text, kind, provenance, and explanations. Every line is checked for duplication, leaked commentary, and the user's avoid list.",
+    "Run the draft-and-pick line step in one structured call: draft three rough candidates (household object, minor mechanical annoyance, blunt observation), reject symmetrical or clever ones, and register only the single oddest winner. Every line is checked for house style, duplication, leaked commentary, and the user's avoid list.",
   parameters: generateCandidatesArgsSchema,
   async execute(rawArgs, ctx) {
     const args = generateCandidatesArgsSchema.parse(rawArgs);
@@ -57,28 +57,27 @@ export const generateCandidatesTool: AgentTool = {
       };
     }
 
-    const count = Math.min(args.count, remainingCapacity);
     const baseMessages = buildGenerationMessages({
       request: ctx.state.request,
       intent: ctx.state.intent,
       focus: args.focus,
-      count,
+      count: Math.min(args.count, remainingCapacity),
       angles: selectedAngles.filter((angle): angle is CreativeAngle => Boolean(angle)),
       references: references.filter((reference): reference is RetrievedExpression => Boolean(reference)),
       existingCandidates: [...ctx.state.candidates.values()].filter((candidate) => candidate.source !== "retrieved"),
     });
     const requestCase = (messages: ModelMessage[]) =>
-      ctx.completeJson<GenerationOutput>({
+      ctx.completeJson<DraftAndPickOutput>({
         schemaName: "comparison_candidates",
-        schema: generationDraftSchema,
-        schemaJson: toJsonSchema(generationDraftSchema),
+        schema: draftAndPickSchema,
+        schemaJson: toJsonSchema(draftAndPickSchema),
         messages,
-        temperature: 1,
+        temperature: 0.9,
         maxTokens: 4_200,
       });
 
     let output = await requestCase(baseMessages);
-    const styleIssues = collectLineStyleIssues(output.candidates);
+    const styleIssues = collectLineStyleIssues(output.drafts);
     if (styleIssues.length > 0) {
       const retryMessages: ModelMessage[] = [
         ...baseMessages,
@@ -95,11 +94,34 @@ export const generateCandidatesTool: AgentTool = {
     }
 
     const accepted = [];
-    const rejected = [];
-    for (const draft of output.candidates) {
+    const rejected: Array<{ text: string; reason: string }> = output.rejected.map((item) => ({
+      text: item.text,
+      reason: "model_rejected",
+    }));
+
+    const winnerIndex = Math.max(0, Math.min(output.drafts.length - 1, output.winnerIndex));
+    const rejectedTexts = new Set(output.rejected.map((item) => item.text.trim().toLowerCase()));
+    const candidateOrder = [
+      winnerIndex,
+      ...output.drafts.map((_draft, index) => index).filter((index) => index !== winnerIndex),
+    ].filter((index) => {
+      const draft = output.drafts[index];
+      return draft ? !rejectedTexts.has(draft.text.trim().toLowerCase()) : false;
+    });
+
+    for (const index of candidateOrder) {
+      const draft = output.drafts[index];
+      if (!draft) continue;
       const result = registerCandidate({
         state: ctx.state,
-        draft,
+        draft: {
+          text: draft.text,
+          kind: output.kind,
+          explanation: output.explanation,
+          source: output.source,
+          sourceExpressionId: output.sourceExpressionId,
+          angle: output.angle,
+        },
         newId: ctx.newId,
       });
       if (result.candidate) {
@@ -110,42 +132,42 @@ export const generateCandidatesTool: AgentTool = {
           source: result.candidate.source,
           sourceExpressionId: result.candidate.sourceExpressionId,
           explanation: result.candidate.explanation,
+          slot: draft.slot,
         });
-      } else if (result.rejection) {
+        break;
+      }
+      if (result.rejection) {
         rejected.push({ text: result.rejection.text, reason: result.rejection.reason });
       }
-      if (accepted.length >= count) break;
     }
 
     if (accepted.length === 0) {
       return {
         ok: false,
-        summary: "No new candidates survived the duplicate and quality checks.",
+        summary: "No drafted line survived the house-style and duplicate checks.",
         error: {
           code: "NO_NEW_CANDIDATES",
           message:
-            "No generated line survived validation. If a line was rejected for leaked commentary, regenerate it with only the finished comparison in text. Otherwise try a materially different focus or angle, or evaluate the existing pool.",
+            "No drafted line survived validation. Draft three fresh candidates in the household, mechanical, and blunt slots, avoiding banned shapes, commentary leaks, and duplicates.",
         },
-        data: { rejected },
+        data: { rejected, draftsConsidered: output.drafts.length },
       };
     }
 
     return {
       ok: true,
-      summary: `Wrote ${accepted.length} new candidate${accepted.length === 1 ? "" : "s"}${rejected.length > 0 ? `; rejected ${rejected.length} repetitive, invalid, or contaminated one${rejected.length === 1 ? "" : "s"}` : ""}.`,
+      summary: `Picked one line from ${output.drafts.length} rough drafts${rejected.length > 0 ? `; rejected ${rejected.length}` : ""}.`,
       data: {
         candidates: accepted,
         rejected,
+        draftsConsidered: output.drafts.length,
         styleRetryAttempted: styleIssues.length > 0,
-        note:
-          accepted.length < count
-            ? `Only ${accepted.length} of ${count} requested candidates survived deduplication.`
-            : undefined,
         poolSize: ctx.state.candidates.size,
       },
       meta: {
         accepted: accepted.length,
         rejected: rejected.length,
+        draftsConsidered: output.drafts.length,
         poolSize: ctx.state.candidates.size,
       },
     };

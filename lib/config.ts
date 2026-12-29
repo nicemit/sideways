@@ -29,7 +29,7 @@ const envSchema = z.object({
   AGENT_MAX_MODEL_CALLS: positiveInt(18, 2, 50),
   AGENT_TIMEOUT_MS: positiveInt(120_000, 5_000, 300_000),
   AGENT_TOOL_TIMEOUT_MS: positiveInt(45_000, 1_000, 120_000),
-  AGENT_MAX_RESULTS: positiveInt(5, 1, 8),
+  AGENT_MAX_RESULTS: positiveInt(1, 1, 8),
   RATE_LIMIT_MAX_REQUESTS: positiveInt(5, 1, 10_000),
   RATE_LIMIT_WINDOW_MS: positiveInt(60_000, 1_000, 3_600_000),
   RATE_LIMIT_DAILY_MAX: positiveInt(15, 1, 1_000_000),

@@ -39,16 +39,25 @@ export function candidatesFixture(
     sourceExpressionId?: string;
     angle?: string;
   }>,
+  options: { winnerIndex?: number } = {},
 ) {
+  const slots = ["household", "mechanical", "blunt"] as const;
+  const fallback =
+    items[0]?.text ?? "The drawer catches on the same screw every time. You push it harder. It wins.";
+  const winnerIndex = options.winnerIndex ?? 0;
+  const winner = items[winnerIndex] ?? items[0];
   return {
-    candidates: items.map((item) => ({
-      text: item.text,
-      kind: item.kind ?? "metaphor",
-      explanation: item.explanation ?? "It makes the point with a concrete image.",
-      source: item.source ?? "generated",
-      sourceExpressionId: item.sourceExpressionId ?? "",
-      angle: item.angle ?? "",
+    drafts: slots.map((slot, index) => ({
+      slot,
+      text: items[index]?.text ?? fallback,
     })),
+    rejected: [],
+    winnerIndex,
+    kind: winner?.kind ?? "one-liner",
+    explanation: winner?.explanation ?? "It makes the point with a concrete image.",
+    source: winner?.source ?? "generated",
+    sourceExpressionId: winner?.sourceExpressionId ?? "",
+    angle: winner?.angle ?? "",
   };
 }
 

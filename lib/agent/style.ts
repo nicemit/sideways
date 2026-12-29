@@ -22,6 +22,9 @@ export const BANNED_PROPS = [
 export type LineStyleCode =
   | "banned_word"
   | "banned_template"
+  | "colon_punchline"
+  | "rule_of_three"
+  | "all_no_slogan"
   | "too_many_words"
   | "hashtag"
   | "emoji"
@@ -54,6 +57,11 @@ const BANNED_PATTERNS: ReadonlyArray<{ pattern: RegExp; label: string }> = [
 ];
 
 const LIKE_TRYING_PATTERN = /\blike\s+(?:a|an)\s+[^.!?;:]{1,80}?\btrying\s+to\b/i;
+const COLON_PUNCHLINE_PATTERN =
+  /(?:^|[.!?]\s+)[^.!?:\n]{1,90}:\s+[\p{L}\p{N}'-]+(?:[.!?](?=\s|$)|$)/u;
+const RULE_OF_THREE_PATTERN =
+  /\b[\p{L}'-]+,\s+[\p{L}'-]+(?:\s+[\p{L}'-]+)?,\s+and\s+[\p{L}'-]+\b/iu;
+const ALL_NO_SLOGAN_PATTERN = /\ball\s+[^,.!?]{1,40},\s*no\s+[^,.!?]{1,30}\b/iu;
 const HASHTAG_PATTERN = /(?:^|\s)#[\p{L}\p{N}_]+/u;
 const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
 const PREAMBLE_PATTERN =
@@ -80,6 +88,27 @@ export function inspectLineStyle(raw: string): LineStyleCheck {
     issues.push({
       code: "banned_template",
       detail: 'uses the banned "like a ... trying to ..." template',
+    });
+  }
+
+  if (COLON_PUNCHLINE_PATTERN.test(text)) {
+    issues.push({
+      code: "colon_punchline",
+      detail: "uses a colon-plus-one-word punchline",
+    });
+  }
+
+  if (RULE_OF_THREE_PATTERN.test(text)) {
+    issues.push({
+      code: "rule_of_three",
+      detail: "uses a neat rule-of-three list",
+    });
+  }
+
+  if (ALL_NO_SLOGAN_PATTERN.test(text)) {
+    issues.push({
+      code: "all_no_slogan",
+      detail: 'uses an "All X, no Y" slogan shape',
     });
   }
 
@@ -131,7 +160,7 @@ export function styleRetryMessage(issues: readonly LineStyleIssue[]): string {
   return `Editing gate: the previous draft broke the house style:
 ${details}
 
-Rewrite the whole set once. Every line must be at most ${LINE_WORD_LIMIT} words, with zero preamble, hashtags, emojis or exclamation marks. Never use these props or buzzwords: ${BANNED_PROPS.join(", ")}. Never use the "like a ... trying to ..." template. Rotate across the four permitted formats and return only the finished lines in the text fields.`;
+Rewrite the draft-and-pick set once. Write three fresh candidates in the required household, mechanical, and blunt slots, reject anything symmetrical or clever-for-its-own-sake, and return only the single winner. Every line must be under ${LINE_WORD_LIMIT} words, with zero preamble, colons-plus-one-word punchlines, rule-of-three lists, "All X, no Y" slogans, hashtags, emojis, or exclamation marks. Never use these props or buzzwords: ${BANNED_PROPS.join(", ")}. Never use the "like a ... trying to ..." template.`;
 }
 
 export const JOKE_FORMATS = [
