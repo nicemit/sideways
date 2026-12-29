@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ComparisonLine } from "@/components/comparison-line";
-import { Dropdown, type DropdownOption } from "@/components/dropdown";
 import { History } from "@/components/history";
 import { buildGenerationMarkdown, buildSkillMarkdown } from "@/lib/export";
 import {
@@ -17,27 +16,10 @@ import {
   type Brief,
 } from "@/lib/generation-store";
 import { makeHistoryEntry, type HistoryEntry } from "@/lib/history";
-import {
-  CONTEXTS,
-  EFFECTS,
-  LENGTHS,
-  LENGTH_BY_ID,
-  TONES,
-  defaultEffectForTone,
-  type Context,
-  type Effect,
-  type Tone,
-} from "@/lib/domain/options";
+import { DEFAULT_GENERATION } from "@/lib/domain/options";
 import { Download, RefreshCw } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-
-const TONE_OPTIONS: DropdownOption[] = TONES.map((tone) => ({ value: tone.id, label: tone.label }));
-const CONTEXT_OPTIONS: DropdownOption[] = CONTEXTS.map((context) => ({
-  value: context.id,
-  label: context.label,
-}));
-const EFFECT_OPTIONS: DropdownOption[] = EFFECTS.map((effect) => ({ value: effect.id, label: effect.label }));
 
 export function Generator() {
   const generation = useGenerationState();
@@ -51,7 +33,7 @@ export function Generator() {
     history,
     draft,
   } = generation;
-  const { idea, tone, context, effect, length, effectTouched } = draft;
+  const { idea } = draft;
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -169,11 +151,8 @@ export function Generator() {
     if (loading) return;
     updateDraft({
       idea: entry.thought,
-      tone: entry.tone,
-      context: entry.context,
-      effect: entry.effect,
-      length: entry.length,
-      effectTouched: true,
+      ...DEFAULT_GENERATION,
+      effectTouched: false,
     });
     setFieldError(null);
     showHistoryEntry(entry);
@@ -220,8 +199,8 @@ export function Generator() {
 
     const base: Brief =
       mode === "regenerate" && lastBrief
-        ? { ...lastBrief, length }
-        : { idea: idea.trim(), tone, context, effect, length };
+        ? { ...lastBrief }
+        : { idea: idea.trim(), ...DEFAULT_GENERATION };
     const brief: Brief = { ...base, ...overrides };
 
     if (brief.idea.length < 8) {
@@ -247,21 +226,6 @@ export function Generator() {
   function startNew(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void runGeneration("new");
-  }
-
-  function chooseTone(nextTone: Tone) {
-    if (effectTouched) {
-      updateDraft({ tone: nextTone });
-    } else {
-      updateDraft({ tone: nextTone, effect: defaultEffectForTone(nextTone) });
-    }
-  }
-
-  function tryAnotherTone(nextTone: Tone) {
-    if (loading || nextTone === (activeBrief?.tone ?? tone)) return;
-    const nextEffect = defaultEffectForTone(nextTone);
-    updateDraft({ tone: nextTone, effect: nextEffect, effectTouched: false });
-    void runGeneration("regenerate", { tone: nextTone, effect: nextEffect });
   }
 
   function editBrief() {
@@ -305,45 +269,6 @@ export function Generator() {
           ) : null}
 
           <div className="prompt-controls">
-            <div className="tone-picker">
-              <span className="control-label" id="tone-label">
-                Tone
-              </span>
-              <Dropdown
-                value={tone}
-                options={TONE_OPTIONS}
-                onChange={(value) => chooseTone(value as Tone)}
-                labelledBy="tone-label"
-                disabled={loading}
-              />
-            </div>
-            <div className="length-picker">
-              <div className="length-label-row">
-                <span className="control-label" id="length-label">
-                  Length
-                </span>
-                <span className="length-hint">{LENGTH_BY_ID[length].description}</span>
-              </div>
-              <div
-                className="length-options"
-                role="group"
-                aria-labelledby="length-label"
-              >
-                {LENGTHS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className={`length-option${length === option.id ? " is-selected" : ""}`}
-                    aria-pressed={length === option.id}
-                    title={option.description}
-                    onClick={() => updateDraft({ length: option.id })}
-                    disabled={loading}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
             <button type="submit" className="find-button" disabled={loading}>
               {loading ? "Drafting…" : "Draft a line"}
             </button>
@@ -353,40 +278,6 @@ export function Generator() {
             A successful run shares its top line and your thought anonymously on{" "}
             <Link href="/wall">the wall</Link>. Please leave out names and private details.
           </p>
-
-          <details className="more-options">
-            <summary>
-              More options <span>setting &amp; effect</span>
-            </summary>
-            <div className="more-options-body">
-              <div className="mini-field">
-                <span className="control-label" id="context-label">
-                  Setting
-                </span>
-                <Dropdown
-                  value={context}
-                  options={CONTEXT_OPTIONS}
-                  onChange={(value) => updateDraft({ context: value as Context })}
-                  labelledBy="context-label"
-                  disabled={loading}
-                />
-              </div>
-              <div className="mini-field">
-                <span className="control-label" id="effect-label">
-                  Effect
-                </span>
-                <Dropdown
-                  value={effect}
-                  options={EFFECT_OPTIONS}
-                  onChange={(value) => {
-                    updateDraft({ effect: value as Effect, effectTouched: true });
-                  }}
-                  labelledBy="effect-label"
-                  disabled={loading}
-                />
-              </div>
-            </div>
-          </details>
         </div>
 
       </form>
@@ -470,16 +361,6 @@ export function Generator() {
                         {comparisons.length === 1 ? "The one." : "The one, and a few others."}
                       </p>
                       <div className="results-actions">
-                        <div className="retone">
-                          <span id="retone-label">Try it as</span>
-                          <Dropdown
-                            value={activeBrief?.tone ?? tone}
-                            options={TONE_OPTIONS}
-                            onChange={(value) => tryAnotherTone(value as Tone)}
-                            labelledBy="retone-label"
-                            disabled={loading}
-                          />
-                        </div>
                         <button
                           type="button"
                           className="again-button"

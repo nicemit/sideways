@@ -87,7 +87,7 @@ export default function HowItWorksPage() {
           <Reveal className="prose-section">
             <h2>The short version</h2>
             <ol className="prose-steps">
-              <li>You write a thought. You choose a tone, setting, effect, and length.</li>
+              <li>You write a thought. The drafting desk applies its fixed dry house style and returns a short line.</li>
               <li>The agent reads the brief. It finds the subject and the feeling.</li>
               <li>
                 The agent calls one tool at a time. A tool can search, explore an angle, write
@@ -146,8 +146,8 @@ export default function HowItWorksPage() {
             <h2>Where the lines go</h2>
             <p>
               A successful run sends its top line to the public wall. The wall keeps one line for
-              each original thought. It shows the line, the original thought, the tone, and the
-              length. It does not store your name or account. Do not put names, email addresses, or
+              each original thought. It shows the line, the original thought, and the house style
+              metadata. It does not store your name or account. Do not put names, email addresses, or
               other private details in a thought you send to the wall.
             </p>
             <p>

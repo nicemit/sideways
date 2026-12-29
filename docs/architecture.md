@@ -99,7 +99,7 @@ Tool arguments are parsed from JSON, validated against a strict Zod schema, and 
 ## Design decisions and assumptions
 
 - **No auth, billing, marketplace, or multi-agent orchestration.** History and drafts are browser-local; successful runs publish only the top line, original thought, and tone/context/effect/length metadata to the anonymous wall when a wall backend is configured. Prompts, full candidate pools, traces, and user identity are not stored server-side.
-- **The homepage is a playground, not a dashboard.** Tone, length, setting, and effect are picked before the run; scores and provenance stay in the payload while the UI shows readable lines. The effect drives evaluation weights and the prompt, and changing tone selects a sensible default effect until the user overrides it.
+- **The homepage is a playground, not a dashboard.** The drafting desk exposes only the thought input; the API applies fixed dry, concise house defaults when tone, setting, effect, and length are omitted. Scores and provenance stay in the payload while the UI shows readable lines.
 - **SSE instead of polling** so progress arrives as sanitized trace events and the final result is one payload. The homepage shows the current trace step message during the waiting state and keeps detailed traces out of the main experience.
 - **PostgreSQL rather than a vector-only store** because full-text search and vectors live together, and the MVP does not need a separate search service. The wall can use PostgreSQL or fall back to Vercel Blob so the deployed demo works without a managed database.
 - **Server-only intelligence.** The browser never receives the OpenRouter key or system prompts. The agent makes no model calls from the client.

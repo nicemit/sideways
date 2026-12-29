@@ -1,4 +1,4 @@
-import { CONTEXT_IDS, EFFECT_IDS, LENGTH_IDS, TONE_IDS } from "@/lib/domain/options";
+import { CONTEXT_IDS, DEFAULT_GENERATION, EFFECT_IDS, LENGTH_IDS, TONE_IDS } from "@/lib/domain/options";
 import { z } from "zod";
 
 export const MAX_IDEA_LENGTH = 600;
@@ -11,10 +11,10 @@ export const generateRequestSchema = z.object({
     .trim()
     .min(MIN_IDEA_LENGTH, `Describe what you want to say in at least ${MIN_IDEA_LENGTH} characters.`)
     .max(MAX_IDEA_LENGTH, `Keep the brief under ${MAX_IDEA_LENGTH} characters.`),
-  tone: z.enum(TONE_IDS),
-  context: z.enum(CONTEXT_IDS),
-  effect: z.enum(EFFECT_IDS),
-  length: z.enum(LENGTH_IDS).default("balanced"),
+  tone: z.enum(TONE_IDS).default(DEFAULT_GENERATION.tone),
+  context: z.enum(CONTEXT_IDS).default(DEFAULT_GENERATION.context),
+  effect: z.enum(EFFECT_IDS).default(DEFAULT_GENERATION.effect),
+  length: z.enum(LENGTH_IDS).default(DEFAULT_GENERATION.length),
   /** Previous results to avoid on regeneration. */
   avoid: z
     .array(z.string().trim().min(1).max(400))

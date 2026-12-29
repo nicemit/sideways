@@ -126,7 +126,7 @@ export default function WhyPage() {
           <Reveal className="prose-section prose-cta-row" delay={70}>
             <div>
               <p className="prose-kicker">Try the tool</p>
-              <p>Write one thought. Pick a tone and a length. Read the result.</p>
+              <p>Write one thought. Read the result.</p>
             </div>
             <div className="prose-cta-actions">
               <Link className="find-button find-button-small" href="/">

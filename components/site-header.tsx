@@ -11,7 +11,6 @@ export function SiteHeader({ current = "home" }: { current?: "home" | "page" }) 
           <span className="wordmark-dot" aria-hidden="true" />
         </Link>
         <div className="header-right">
-          <span className="header-note">edited by hand</span>
           <nav className="header-nav" aria-label="Site">
             {current === "home" ? (
               <Link href="/wall">the wall</Link>
@@ -39,8 +38,9 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <p className="site-footer-colophon">
-        Colophon: an LLM drafts candidate lines under strict editing rules, and every entry shown
-        here is selected and checked by hand.
+        Colophon: the six entries in <strong>01 selected entries</strong> are drafted by an LLM
+        under strict editing rules and checked by hand; live user submissions are not edited and go
+        straight to <Link href="/wall">the wall</Link>.
       </p>
       <p className="site-footer-invite">
         Have a better thought, a fix, or an opinion?{" "}

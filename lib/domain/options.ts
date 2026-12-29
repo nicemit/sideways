@@ -246,6 +246,23 @@ export const LENGTH_BY_ID = Object.fromEntries(
   LENGTHS.map((length) => [length.id, length]),
 ) as Record<ExpressionLength, Choice<ExpressionLength>>;
 
+/**
+ * House defaults used by the streamlined drafting desk. The UI no longer asks
+ * for tone, setting, effect, or length; the API applies these values unless a
+ * caller supplies explicit overrides (for example, older clients/tests).
+ */
+export const DEFAULT_GENERATION: {
+  tone: Tone;
+  context: Context;
+  effect: Effect;
+  length: ExpressionLength;
+} = {
+  tone: "sarcastic",
+  context: "everyday",
+  effect: "laugh",
+  length: "short",
+};
+
 export const COMPARISON_KINDS = ["simile", "metaphor", "analogy", "one-liner"] as const;
 export type ComparisonKind = (typeof COMPARISON_KINDS)[number];
 

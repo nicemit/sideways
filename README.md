@@ -58,7 +58,7 @@ npm run db:setup        # db:migrate + db:seed
 
 ## How it works
 
-1. You write a thought and pick a tone, setting, effect, and length.
+1. You write a thought. The drafting desk uses fixed dry, concise house defaults.
 2. The agent reads the brief and calls one tool at a time: search, explore angles, write, evaluate, or refine.
 3. It ranks the candidates and returns one main line plus a few alternatives, each with a short explanation.
 4. The top line and original thought are published to the anonymous wall when a storage backend is configured.

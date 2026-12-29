@@ -9,10 +9,10 @@ Request body:
 ```json
 {
   "idea": "Describe someone who works extremely hard but never gets promoted.",
-  "tone": "dark",
-  "context": "workplace",
+  "tone": "sarcastic",
+  "context": "everyday",
   "effect": "laugh",
-  "length": "balanced",
+  "length": "short",
   "avoid": [],
   "variation": "optional-client-token"
 }
@@ -21,10 +21,10 @@ Request body:
 | Field | Rules |
 | --- | --- |
 | `idea` | 8–600 characters. |
-| `tone` | `funny`, `dark`, `clever`, `poetic`, `sarcastic`, `savage`, `absurd`, `intelligent`, or `warm`. |
-| `context` | `workplace`, `dating`, `social`, `family`, `creative`, `storytelling`, `everyday`, or `professional`. |
-| `effect` | `laugh`, `think`, `roast`, `picture`, `impress`, or `persuade`. |
-| `length` | `very-short`, `short`, `balanced` (default), `long`, or `very-long`. |
+| `tone` | Optional; defaults to `sarcastic`. One of `funny`, `dark`, `clever`, `poetic`, `sarcastic`, `savage`, `absurd`, `intelligent`, or `warm`. |
+| `context` | Optional; defaults to `everyday`. One of `workplace`, `dating`, `social`, `family`, `creative`, `storytelling`, `everyday`, or `professional`. |
+| `effect` | Optional; defaults to `laugh`. One of `laugh`, `think`, `roast`, `picture`, `impress`, or `persuade`. |
+| `length` | Optional; defaults to `short`. One of `very-short`, `short`, `balanced`, `long`, or `very-long`. |
 | `avoid` | Optional list of up to 20 earlier lines to avoid on regeneration. |
 | `variation` | Optional client token to vary regenerations. |
 

@@ -4092,29 +4092,28 @@ summary,
 }
 
 .curated-entry {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 14px;
   min-width: 0;
   padding: 15px 0 18px;
   border-top: 1px solid var(--line-strong);
 }
 
-.curated-entry-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--muted);
+.curated-number {
+  padding-top: 2px;
+  color: var(--accent-deep);
   font-family: var(--mono);
   font-size: 10.5px;
   letter-spacing: 0.07em;
-  text-transform: uppercase;
+  line-height: 1.45;
 }
 
-.curated-number {
-  color: var(--accent-deep);
+.curated-entry-body {
+  min-width: 0;
 }
 
 .curated-thought {
-  margin-top: 10px;
   color: var(--muted);
   font-family: var(--serif);
   font-size: 15px;
@@ -4142,6 +4141,9 @@ summary,
 }
 
 .stage-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 12px;
   color: var(--muted);
   font-family: var(--mono);
@@ -4539,6 +4541,16 @@ summary,
   text-transform: none;
 }
 
+.site-footer-colophon strong {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.site-footer-colophon a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
 .site-footer-invite {
   color: var(--muted);
   font-family: var(--serif);
@@ -4686,6 +4698,8 @@ summary,
   }
 
   .curated-entry {
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 12px;
     padding: 13px 0 15px;
   }
 

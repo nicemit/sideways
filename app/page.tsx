@@ -28,7 +28,7 @@ export default function Home() {
             </p>
             <h2 id="curated-title">Six lines worth keeping.</h2>
             <p className="section-deck">
-              Chosen and checked by hand. Add your own thought at the drafting desk below.
+              Six fixed examples. Add your own thought at the drafting desk below.
             </p>
           </header>
           <CuratedEntries entries={CURATED_ENTRIES} />
@@ -71,8 +71,10 @@ export default function Home() {
             <div id="results-root" />
             <div className="output-idle" aria-hidden="true">
               <p className="idle-note">for instance</p>
-              <p className="idle-thought">A car that looks fast and isn&apos;t.</p>
-              <p className="idle-line">All spoiler, no hurry.</p>
+              <p className="idle-thought">A self-checkout that thinks your bag is stealing.</p>
+              <p className="idle-line">
+                Three beeps, one assistant, and the queue behind you loses faith.
+              </p>
             </div>
           </section>
         </div>

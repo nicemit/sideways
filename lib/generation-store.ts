@@ -13,6 +13,7 @@ import {
 } from "@/lib/history";
 import {
   CONTEXT_IDS,
+  DEFAULT_GENERATION,
   EFFECT_IDS,
   LENGTH_IDS,
   TONE_IDS,
@@ -69,10 +70,7 @@ const LOADING_STEP_TYPES = new Set(["status", "tool_started", "finalizing"]);
 
 const DEFAULT_DRAFT: GenerationDraft = {
   idea: "",
-  tone: "funny",
-  context: "everyday",
-  effect: "laugh",
-  length: "balanced",
+  ...DEFAULT_GENERATION,
   effectTouched: false,
 };
 
@@ -342,10 +340,6 @@ export async function startGeneration(brief: Brief, avoid: string[]): Promise<vo
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         idea: brief.idea,
-        tone: brief.tone,
-        context: brief.context,
-        effect: brief.effect,
-        length: brief.length,
         avoid,
         variation: crypto.randomUUID(),
       }),
