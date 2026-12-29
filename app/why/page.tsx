@@ -130,7 +130,7 @@ export default function WhyPage() {
             </div>
             <div className="prose-cta-actions">
               <Link className="find-button find-button-small" href="/">
-                Say it sideways <span aria-hidden="true">→</span>
+                Draft a line <span aria-hidden="true">→</span>
               </Link>
               <Link className="wall-hero-cta" href="/how-it-works">
                 How it works <span aria-hidden="true">→</span>

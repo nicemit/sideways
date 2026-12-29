@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: SITE_NAME,
-    locale: "en_US",
+    locale: "en_GB",
     images: [{ url: SITE_OG_IMAGE, width: 1200, height: 630, alt: SITE_TITLE }],
   },
   twitter: {
@@ -71,14 +71,14 @@ const websiteJsonLd = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4efe3",
+  themeColor: "#f4f1e8",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en-GB">
       <body>
         {children}
         <script

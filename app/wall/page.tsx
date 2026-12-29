@@ -64,7 +64,7 @@ export default async function WallPage() {
             ones that land, then try one of your own.
           </p>
           <Link className="wall-hero-cta" href="/">
-            Say it sideways <span aria-hidden="true">→</span>
+            Draft a line <span aria-hidden="true">→</span>
           </Link>
         </section>
         <HomePrefs />

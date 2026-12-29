@@ -11,7 +11,7 @@ export function SiteHeader({ current = "home" }: { current?: "home" | "page" }) 
           <span className="wordmark-dot" aria-hidden="true" />
         </Link>
         <div className="header-right">
-          <span className="header-note">an ongoing fun experiment</span>
+          <span className="header-note">edited by hand</span>
           <nav className="header-nav" aria-label="Site">
             {current === "home" ? (
               <Link href="/wall">the wall</Link>
@@ -38,6 +38,10 @@ export function SiteHeader({ current = "home" }: { current?: "home" | "page" }) 
 export function SiteFooter() {
   return (
     <footer className="site-footer">
+      <p className="site-footer-colophon">
+        Colophon: an LLM drafts candidate lines under strict editing rules, and every entry shown
+        here is selected and checked by hand.
+      </p>
       <p className="site-footer-invite">
         Have a better thought, a fix, or an opinion?{" "}
         <a href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer">

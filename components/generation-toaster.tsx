@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, MessageCircle, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Check, MessageCircle, X } from "lucide-react";
 import {
   dismissGenerationNotice,
   useGenerationState,
@@ -12,7 +12,7 @@ import {
 function NoticeIcon({ kind }: { kind: GenerationNotice["kind"] }) {
   if (kind === "error") return <AlertTriangle size={16} aria-hidden="true" />;
   if (kind === "clarification") return <MessageCircle size={16} aria-hidden="true" />;
-  return <Sparkles size={16} aria-hidden="true" />;
+  return <Check size={16} aria-hidden="true" />;
 }
 
 function actionLabel(kind: GenerationNotice["kind"]): string {

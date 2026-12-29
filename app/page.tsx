@@ -1,7 +1,9 @@
+import { CuratedEntries } from "@/components/curated-entries";
 import { FeaturedLine } from "@/components/featured-line";
 import { Generator } from "@/components/generator";
 import { HumanIdea } from "@/components/human-idea";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { CURATED_ENTRIES } from "@/data/curated-entries";
 
 export default function Home() {
   return (
@@ -10,56 +12,32 @@ export default function Home() {
 
       <main className="home-main">
         <section className="intro home-column" aria-labelledby="hero-title">
+          <p className="pamphlet-kicker">Sideways · a workshop sheet for tired phrases</p>
           <h1 id="hero-title">
             Say it <em>sideways.</em>
           </h1>
           <p className="intro-deck">
-            <span className="intro-katana" aria-hidden="true">
-              <svg viewBox="0 0 20 100" fill="currentColor" focusable="false">
-                <defs>
-                  <mask id="sideways-katana-wrap">
-                    <rect width="20" height="100" fill="#fff" />
-                    <g stroke="#000" strokeWidth="0.55" strokeLinecap="round">
-                      <path d="M8.4 78.6L11.8 77.2" />
-                      <path d="M8.4 83.2L11.8 81.8" />
-                      <path d="M8.4 87.8L11.8 86.4" />
-                      <path d="M8.4 92.4L11.8 91" />
-                    </g>
-                  </mask>
-                </defs>
-                <path d="M7.9 70C7.9 50 8 26 7.2 7L6.9 1L9.9 5.3C10.9 22 11.6 47 11.9 70Z" />
-                <rect x="3.2" y="69.4" width="13.6" height="1.9" rx="0.95" />
-                <path
-                  d="M7.9 71.3H12.3V95.4C12.3 96.4 11.6 97.1 10.8 97.1H9.4C8.6 97.1 7.9 96.4 7.9 95.4Z"
-                  mask="url(#sideways-katana-wrap)"
-                />
-                <path
-                  d="M12.2 80C14.1 80.6 14.3 84.2 13.4 87.2C12.7 89.3 13.4 91.6 13.1 94.4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="0.75"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M13.1 94.4C13.8 95.3 13.7 96.8 13.2 97.6M12.4 94C12 95.1 12 96 12.1 96.8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="0.65"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-            For when a plain sentence isn&apos;t cutting it... say it{" "}
-            <em>sideways</em>.
+            For when a plain sentence isn&apos;t cutting it, say it <em>sideways</em>.
           </p>
         </section>
 
-        <FeaturedLine />
+        <section className="curated home-column" aria-labelledby="curated-title">
+          <header className="section-head">
+            <p className="stage-label">
+              <span>01</span> selected entries
+            </p>
+            <h2 id="curated-title">Six lines worth keeping.</h2>
+            <p className="section-deck">
+              Chosen and checked by hand. Add your own thought at the drafting desk below.
+            </p>
+          </header>
+          <CuratedEntries entries={CURATED_ENTRIES} />
+        </section>
 
         <div className="studio home-column">
           <section className="studio-input" aria-labelledby="thought-label">
             <p className="stage-label" id="thought-label">
-              <span>01</span> the thought
+              <span>02</span> your thought
             </p>
             <Generator />
           </section>
@@ -88,7 +66,7 @@ export default function Home() {
 
           <section className="studio-output" aria-labelledby="line-label">
             <p className="stage-label" id="line-label">
-              <span>02</span> the line
+              <span>03</span> the line
             </p>
             <div id="results-root" />
             <div className="output-idle" aria-hidden="true">
@@ -99,6 +77,7 @@ export default function Home() {
           </section>
         </div>
 
+        <FeaturedLine />
         <HumanIdea />
       </main>
 

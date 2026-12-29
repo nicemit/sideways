@@ -1,7 +1,9 @@
 import { MAX_CANDIDATES, registerCandidate } from "@/lib/agent/candidates";
 import { buildGenerationMessages } from "@/lib/agent/prompts";
 import { generateCandidatesArgsSchema, generationDraftSchema, toJsonSchema } from "@/lib/agent/schemas";
+import { collectLineStyleIssues, styleRetryMessage } from "@/lib/agent/style";
 import type { AgentTool, CreativeAngle } from "@/lib/agent/types";
+import type { ModelMessage } from "@/lib/model/types";
 import type { RetrievedExpression } from "@/lib/retrieval/types";
 import { z } from "zod";
 
@@ -56,22 +58,41 @@ export const generateCandidatesTool: AgentTool = {
     }
 
     const count = Math.min(args.count, remainingCapacity);
-    const output = await ctx.completeJson<GenerationOutput>({
-      schemaName: "comparison_candidates",
-      schema: generationDraftSchema,
-      schemaJson: toJsonSchema(generationDraftSchema),
-      messages: buildGenerationMessages({
-        request: ctx.state.request,
-        intent: ctx.state.intent,
-        focus: args.focus,
-        count,
-        angles: selectedAngles.filter((angle): angle is CreativeAngle => Boolean(angle)),
-        references: references.filter((reference): reference is RetrievedExpression => Boolean(reference)),
-        existingCandidates: [...ctx.state.candidates.values()].filter((candidate) => candidate.source !== "retrieved"),
-      }),
-      temperature: 1,
-      maxTokens: 4_200,
+    const baseMessages = buildGenerationMessages({
+      request: ctx.state.request,
+      intent: ctx.state.intent,
+      focus: args.focus,
+      count,
+      angles: selectedAngles.filter((angle): angle is CreativeAngle => Boolean(angle)),
+      references: references.filter((reference): reference is RetrievedExpression => Boolean(reference)),
+      existingCandidates: [...ctx.state.candidates.values()].filter((candidate) => candidate.source !== "retrieved"),
     });
+    const requestCase = (messages: ModelMessage[]) =>
+      ctx.completeJson<GenerationOutput>({
+        schemaName: "comparison_candidates",
+        schema: generationDraftSchema,
+        schemaJson: toJsonSchema(generationDraftSchema),
+        messages,
+        temperature: 1,
+        maxTokens: 4_200,
+      });
+
+    let output = await requestCase(baseMessages);
+    const styleIssues = collectLineStyleIssues(output.candidates);
+    if (styleIssues.length > 0) {
+      const retryMessages: ModelMessage[] = [
+        ...baseMessages,
+        { role: "system", content: styleRetryMessage(styleIssues) },
+      ];
+      try {
+        output = await requestCase(retryMessages);
+      } catch (error) {
+        if (ctx.signal.aborted) throw error;
+        ctx.log.warn("Style retry failed; keeping the first draft for filtering", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
 
     const accepted = [];
     const rejected = [];
@@ -115,6 +136,7 @@ export const generateCandidatesTool: AgentTool = {
       data: {
         candidates: accepted,
         rejected,
+        styleRetryAttempted: styleIssues.length > 0,
         note:
           accepted.length < count
             ? `Only ${accepted.length} of ${count} requested candidates survived deduplication.`

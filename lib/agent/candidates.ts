@@ -1,5 +1,6 @@
 import type { AgentState, Candidate } from "@/lib/agent/types";
 import { sanitizeComparisonText } from "@/lib/agent/commentary";
+import { inspectLineStyle, type LineStyleCode } from "@/lib/agent/style";
 import type { ComparisonKind, GenerationSource } from "@/lib/domain/options";
 import type { RetrievedExpression } from "@/lib/retrieval/types";
 import { isNearDuplicate, normalizeText, truncate } from "@/lib/text";
@@ -19,7 +20,14 @@ export interface CandidateDraftLike {
 
 export interface CandidateRejection {
   text: string;
-  reason: "too_short" | "too_long" | "duplicate" | "avoided" | "capacity" | "leaked_commentary";
+  reason:
+    | "too_short"
+    | "too_long"
+    | "duplicate"
+    | "avoided"
+    | "capacity"
+    | "leaked_commentary"
+    | LineStyleCode;
 }
 
 export interface RegisterResult {
@@ -76,6 +84,13 @@ export function registerCandidate(input: {
   }
   if (text.length > 600) {
     return { candidate: null, rejection: { text, reason: "too_long" } };
+  }
+  const style = inspectLineStyle(text);
+  if (!style.ok) {
+    return {
+      candidate: null,
+      rejection: { text, reason: style.issues[0]!.code },
+    };
   }
   if (state.candidates.size >= MAX_CANDIDATES) {
     return { candidate: null, rejection: { text, reason: "capacity" } };

@@ -12,6 +12,7 @@ import {
   TONE_BY_ID,
 } from "@/lib/domain/options";
 import type { RetrievedExpression } from "@/lib/retrieval/types";
+import { BANNED_PROPS, LINE_WORD_LIMIT, formatStyleSheet } from "@/lib/agent/style";
 import { truncate } from "@/lib/text";
 import type { ModelMessage } from "@/lib/model/types";
 
@@ -52,6 +53,7 @@ HARD RULES
 - Keep generated candidates distinct from one another and from the avoid list.
 - If a tool reports leaked commentary, regenerate with only the finished comparison in text; never put evaluation notes, scores, word counts, or approval in a line.
 - Work within the budget. If a tool reports a limit or failure, adapt or stop rather than retrying blindly.
+- House style: dry British motoring pamphlet. Every candidate line is at most ${LINE_WORD_LIMIT} words, uses one of the four permitted formats, avoids the banned props and buzzwords (${BANNED_PROPS.join(", ")}), and never uses the "like a ... trying to ..." template.
 - ${SAFETY_RULES}
 
 Stop by returning a short assistant message with no tool calls when you have enough evaluated material, usable retrieved lines, or clarification is genuinely required. Extra tool calls in one response are deferred, so request the next action only after reading the prior result.`;
@@ -84,7 +86,7 @@ Return:
 - The comedic hinge or emotional twist: what would make a stranger repeat this line?
 - Tone guidance that turns the selected tone into practical instructions.
 - 1–3 short library search queries (2–6 words each) built from concrete nouns, situations, and emotions. They should maximize useful recall, not echo the whole brief.
-- Specific clichés or stock images to avoid for this idea.
+- Specific clichés or stock images to avoid for this idea, including the banned props and buzzwords: ${BANNED_PROPS.join(", ")}.
 - clarificationNeeded: true ONLY if the brief is too incoherent or ambiguous to write any sensible comparison. The UI already provides tone, context, and effect, so default to false.
 - If clarification is genuinely needed, ask one precise question; otherwise set clarificationQuestion to "".
 
@@ -128,6 +130,8 @@ Rules:
 - Prefer precise, physical, or procedural vehicles over vague abstractions.
 - Reach across worlds: domestic, industrial, bureaucratic, natural, culinary, sporting, medical, municipal.
 - Do not reuse existing angles, obvious stock imagery, or the subject's own domain by default.
+- Avoid the banned props and buzzwords completely: ${BANNED_PROPS.join(", ")}.
+- Prefer concrete workshop, road, garage, and mechanical territory over abstract or AI-sounding imagery.
 - Keep the user's tone and context in mind, but do not force jokes.
 - ${SAFETY_RULES}`;
 
@@ -171,6 +175,8 @@ export function buildGenerationMessages(input: {
 
 ${CREATIVE_NORTH_STAR}
 
+${formatStyleSheet(input.request.variation)}
+
 The target:
 - A line someone repeats at dinner, not a correct simile.
 - One concrete, unexpected vehicle doing real work. A precise physical detail beats three adjectives.
@@ -178,16 +184,17 @@ The target:
 - Read it aloud. If it needs a setup or an explanation, it is not finished.
 
 Output contract:
-- The 'text' field contains only the finished comparison, ending at its natural final punctuation.
+- The 'text' field contains only the finished line, capped at ${LINE_WORD_LIMIT} words, ending at its natural final punctuation.
+- Zero preamble, hashtags, emojis, or exclamation marks in 'text'.
 - Never include self-evaluation, quality labels, scores, word counts, approval, critiques, or editorial notes in 'text'. For example, never append "Good. Distinct. Short. Funny." or "42 words." or "maybe niche" to a line.
 - Any note about the line belongs only in 'explanation'; evaluator reasoning belongs in the evaluation tool, never in 'text'.
 
 Each candidate must:
-- Be a self-contained simile, metaphor, analogy, or one-liner built around a comparison. No setup paragraph, no quotation marks, no labels, no "here's one", no explanation inside the line.
+- Follow one of the four permitted formats above, rotated in order across the batch. No setup paragraph, no quotation marks, no labels, no "here's one", no explanation inside the line.
 - Prefer a tight comparative figure over a mini-story. A scenario can work, but the comparison must still be the engine; do not invent backstory the brief never implied.
 - Map one clear idea to one concrete, specific vehicle. The vehicle should be surprising but fitting; a reader should feel the click.
 - Sound natural when spoken aloud. Avoid mixed metaphors, stacked clauses, puns that need explaining, and thesaurus fog.
-- Target length: ${length.label} (${length.description}). ${length.guide} Natural, high-quality writing matters more than an exact word count; never pad or truncate a good line just to hit the range.
+- Length preference: ${length.label} (${length.description}). ${length.guide} This is a secondary style guide: every line must still be at most ${LINE_WORD_LIMIT} words. Never pad to reach a range.
 - Reflect the selected tone, context, and intended effect. Humor must have a real point; dark or savage material must never punch down.
 - Avoid clichés, greeting-card wisdom, generic abstractions (soul, journey, storm, chessboard unless genuinely fresh), and near-duplicates of any candidate already produced.
 - Avoid these previous results completely, including the same vehicle or joke mechanism: {{AVOID}}.
@@ -199,7 +206,7 @@ Failure modes to reject before returning:
 - Five variations of the same "He's the [noun] that [verb]" skeleton.
 - Anything that sounds like an ad agency wrote it.
 
-Diversity rule: across candidates, vary the domain of the vehicle, the comparative mechanism (simile, metaphor, analogy, deadpan one-liner), and the opening shape. No more than two candidates may share the same sentence skeleton. Vary the rhythm; not every line needs to be a miniature story.
+Diversity rule: across candidates, rotate through the four permitted formats in order, vary the domain of the vehicle and the opening shape, and never let two candidates share the same sentence skeleton. Vary the rhythm; not every line needs to be a miniature story.
 
 Provenance:
 - "generated" means original writing.
@@ -225,7 +232,7 @@ ${SAFETY_RULES}`.replace("{{AVOID}}", input.request.avoid.length > 0 ? input.req
 Tone: ${TONE_BY_ID[input.request.tone].label} (${TONE_BY_ID[input.request.tone].guide})
 Context: ${CONTEXT_BY_ID[input.request.context].label} (${CONTEXT_BY_ID[input.request.context].guide})
 Intended effect: ${EFFECT_BY_ID[input.request.effect].label} (${EFFECT_BY_ID[input.request.effect].guide})
-Length: ${length.label} (${length.description}) — ${length.guide}
+Length preference: ${length.label} (${length.description}) — ${length.guide} Hard cap: ${LINE_WORD_LIMIT} words.
 ${input.intent ? `\nINTENT\nSummary: ${input.intent.summary}\nLiteral meaning: ${input.intent.literalMeaning}\nEmotional core: ${input.intent.emotionalCore}\nTone guidance: ${input.intent.toneGuidance}\nAvoid clichés: ${input.intent.avoidCliches.join(", ") || "none specified"}\n` : ""}
 AGENT FOCUS: ${input.focus}
 
@@ -278,7 +285,9 @@ Also return a short rationale and, for refine, a concrete revisionHint. Check fo
 
 Do not rewrite the candidates here. Stay within the supplied IDs.
 
-Length is a style target, not a separate score: ${length.label} (${length.description}). Do not reward padding and do not reject a strong line solely for being slightly outside the range.
+House style gate: a line that contains a banned prop or buzzword (${BANNED_PROPS.join(", ")}), uses the "like a ... trying to ..." template, exceeds ${LINE_WORD_LIMIT} words, uses hashtags, emojis, or exclamation marks, or opens with preamble cannot receive "keep". Mark it "reject" or "refine" as appropriate.
+
+Length is a style target, not a separate score: ${length.label} (${length.description}). The ${LINE_WORD_LIMIT}-word cap is a hard rule; do not reward padding.
 ${SAFETY_RULES}`;
 
   const user = `BRIEF: ${input.request.idea}
@@ -315,12 +324,14 @@ export function buildRefinementMessages(input: {
   const length = LENGTH_BY_ID[input.request.length];
   const system = `You are a line editor. Improve the supplied comparisons without sanding off what makes them interesting.
 
+${formatStyleSheet(input.request.variation)}
+
 Rules:
-- The 'text' field contains only the improved line, ending at its natural final punctuation. Put editing notes in 'changeNote', never in 'text'. Do not append scores, word counts, quality labels, self-evaluation, or editor commentary.
+- The 'text' field contains only the improved line, at most ${LINE_WORD_LIMIT} words, ending at its natural final punctuation. Zero preamble, hashtags, emojis, or exclamation marks. Put editing notes in 'changeNote', never in 'text'. Do not append scores, word counts, quality labels, self-evaluation, or editor commentary.
 - Preserve the core insight or joke of each source idea.
 - Fix the specific weakness; do not merely swap synonyms or add adjectives.
 - Shorter is usually sharper, but respect the selected length target. Change the vehicle when the connection is the problem; change the detail when the image is the problem. Do not explain the joke.
-- Target length: ${length.label} (${length.description}). ${length.guide}
+- Length preference: ${length.label} (${length.description}). ${length.guide} Hard cap: ${LINE_WORD_LIMIT} words.
 - Produce the requested number of genuinely new lines, distinct from the source and from each other.
 - Return provenance honestly: "adapted" only when substantially reworking a library reference, with its exact sourceExpressionId.
 - Set sourceCandidateId to the id of the supplied candidate you improved.
@@ -369,6 +380,7 @@ Selection rules:
 - Prefer lines that fit the requested length: ${length.label} (${length.description}). Natural quality still wins; never choose a weaker line just to hit a word count.
 - Keep the requested tone and context. Honor the social setting.
 - Never choose a line that duplicates the avoid list.
+- Never choose a line that breaks the house style: more than ${LINE_WORD_LIMIT} words, a banned prop or buzzword (${BANNED_PROPS.join(", ")}), the "like a ... trying to ..." template, a hashtag, an emoji, an exclamation mark, or preamble.
 - A shortlist line must work without a setup. Reject mini-stories that depend on invented specifics the brief never implied.
 - If fewer than ${input.maxResults} strong lines exist, choose fewer. Do not pad.
 - If the candidate pool is empty and the intent says clarification is genuinely required, return status "clarification" with one precise question. Otherwise return status "ok".

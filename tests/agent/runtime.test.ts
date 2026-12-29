@@ -188,7 +188,7 @@ describe("agent runtime", () => {
     provider.jsonFor("comparison_candidates", () =>
       candidatesFixture([
         {
-          text: "I'm fine is a meringue: whip it in at soft peaks and you get glossy peaks; say it three minutes late and you're scraping a sad puddle out of the bowl with a spatula. Timing and pastry. Good. Distinct. Short. Funny. But 'soft peaks' maybe niche. Fine. Good. 42 words. Good.",
+          text: "I'm fine is a meringue: whip it too late and you're scraping a puddle out of the bowl. Timing and pastry. Good. Distinct. Short. Funny. But 'soft peaks' maybe niche. Fine. Good. 42 words. Good.",
         },
       ]),
     );
@@ -210,7 +210,7 @@ describe("agent runtime", () => {
     expect(result.status).toBe("ok");
     expect(result.comparisons).toHaveLength(1);
     expect(result.comparisons[0]!.text).toBe(
-      "I'm fine is a meringue: whip it in at soft peaks and you get glossy peaks; say it three minutes late and you're scraping a sad puddle out of the bowl with a spatula.",
+      "I'm fine is a meringue: whip it too late and you're scraping a puddle out of the bowl.",
     );
     expect(result.comparisons[0]!.text).not.toContain("Good. Distinct");
     expect(result.comparisons[0]!.text).not.toContain("42 words");

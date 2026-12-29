@@ -4,8 +4,6 @@ import Link from "next/link";
 import { ComparisonLine } from "@/components/comparison-line";
 import { Dropdown, type DropdownOption } from "@/components/dropdown";
 import { History } from "@/components/history";
-import { Inspiration } from "@/components/inspiration";
-import { WheelMark } from "@/components/wheel-mark";
 import { buildGenerationMarkdown, buildSkillMarkdown } from "@/lib/export";
 import {
   clearHistoryEntries,
@@ -19,7 +17,6 @@ import {
   type Brief,
 } from "@/lib/generation-store";
 import { makeHistoryEntry, type HistoryEntry } from "@/lib/history";
-import { INSPIRATION_ITEMS } from "@/lib/inspiration";
 import {
   CONTEXTS,
   EFFECTS,
@@ -31,7 +28,7 @@ import {
   type Effect,
   type Tone,
 } from "@/lib/domain/options";
-import { ArrowRight, Download, RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -58,7 +55,6 @@ export function Generator() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [formFocused, setFormFocused] = useState(false);
   const [historyReady, setHistoryReady] = useState(false);
   const [resultsRoot, setResultsRoot] = useState<HTMLElement | null>(null);
 
@@ -122,7 +118,7 @@ export function Generator() {
   async function copyText(
     text: string,
     id: string,
-    successMessage = "Copied. Go on then.",
+    successMessage = "Copied.",
   ) {
     let succeeded = false;
     try {
@@ -273,30 +269,16 @@ export function Generator() {
     textareaRef.current?.focus({ preventScroll: true });
   }
 
-  function startFromThought(text: string) {
-    if (loading) return;
-    updateDraft({ idea: text });
-    setFieldError(null);
-    void runGeneration("new", { idea: text, tone, context, effect, length });
-  }
-
   return (
     <>
       <form
         className="generator"
         onSubmit={startNew}
         noValidate
-        onFocusCapture={() => setFormFocused(true)}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-            setFormFocused(false);
-          }
-        }}
       >
         <div className="prompt-panel">
           <div className="prompt-head">
             <label className="prompt-label" htmlFor="idea">
-              <WheelMark className="prompt-wheel" size={13} />
               Jot it down
             </label>
             <span className="prompt-hint">one line is plenty</span>
@@ -363,8 +345,7 @@ export function Generator() {
               </div>
             </div>
             <button type="submit" className="find-button" disabled={loading}>
-              {loading ? "Thinking…" : "Find the words"}
-              {loading ? null : <ArrowRight size={17} aria-hidden="true" />}
+              {loading ? "Drafting…" : "Draft a line"}
             </button>
           </div>
 
@@ -410,13 +391,6 @@ export function Generator() {
 
       </form>
 
-      <Inspiration
-        items={INSPIRATION_ITEMS}
-        onSelect={startFromThought}
-        disabled={loading}
-        quiet={formFocused}
-      />
-
       <History
         entries={history}
         ready={historyReady}
@@ -444,11 +418,7 @@ export function Generator() {
               {loading ? (
                 <>
                   <div className="waiting" aria-hidden="true">
-                    <WheelMark className="waiting-mark" size={25} />
-                    <p>{traceMessage ?? "Thinking it through…"}</p>
-                    <div className="waiting-progress">
-                      <span />
-                    </div>
+                    <p>{traceMessage ?? "Drafting the line…"}</p>
                   </div>
                   <p className="waiting-note">
                     You can keep browsing while this runs. Read{" "}

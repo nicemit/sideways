@@ -190,7 +190,7 @@ export default function HowItWorksPage() {
             </div>
             <div className="prose-cta-actions">
               <Link className="find-button find-button-small" href="/">
-                Say it sideways <span aria-hidden="true">→</span>
+                Draft a line <span aria-hidden="true">→</span>
               </Link>
               <Link className="wall-hero-cta" href="/why">
                 Why I made this <span aria-hidden="true">→</span>

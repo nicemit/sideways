@@ -1,19 +1,8 @@
-function NoteStar() {
-  return (
-    <svg className="maker-note-star" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M8 1.7c.35 3.1.5 9.4 0 12.6M2.5 4.7c2.7 1.6 8.2 5 11 6.6M13.5 4.5c-2.8 1.7-8.2 5.1-11 6.8" />
-    </svg>
-  );
-}
-
 export function HumanIdea() {
   return (
     <section className="maker-note home-column" aria-labelledby="motive-title">
       <div className="maker-note-intro">
-        <p className="maker-note-from">
-          <NoteStar />
-          a note from the maker
-        </p>
+        <p className="maker-note-from">a note from the maker</p>
 
         <h2 id="motive-title" className="maker-note-title">
           You know those people
